@@ -41,7 +41,7 @@
 <tr><td>Profile</td><td>Profile photo, bio and preferences you choose to add, app settings (for example notification and theme choices).</td><td>To show your profile and remember your settings.</td></tr>
 <tr><td>Walk &amp; activity data</td><td>GPS route points with accuracy, distance, duration, speed classification (walk, run or vehicle), step count from your phone's motion sensor, and the activity type you choose.</td><td>To track walks, calculate stats, keep challenges and contests fair, and award points.</td></tr>
 <tr><td>Location (other)</td><td>Approximate location when you open nearby content, golden-hour features or the map, and your location at the moment you check in to an event.</td><td>To show nearby routes, hotspots and events, and to verify event check-ins.</td></tr>
-<tr><td>Photos</td><td>Photos you take or upload during walks, to contests, hotspots or your portfolio, including their metadata (EXIF), such as time and location.</td><td>To store and show your photos, and to verify contest and walk entries.</td></tr>
+<tr><td>Photos</td><td>Photos you take or upload during walks, to contests, hotspots or your portfolio. GPS location is removed from portfolio photos before upload unless you choose "Keep location in my photos" in Settings.</td><td>To store and show your photos, and to verify contest and walk entries.</td></tr>
 <tr><td>Social &amp; community</td><td>Club and team memberships and roles, invitations, contest entries and votes, comments, ratings, reports, blocks, events you join and check-ins.</td><td>To run clubs, contests, events and moderation.</td></tr>
 <tr><td>Invitations by email</td><td>If a club member invites someone by email, we store that email address with the invitation and send one invitation email (resends are limited).</td><td>To deliver the invitation the member asked us to send.</td></tr>
 <tr><td>Support</td><td>Messages you send us.</td><td>To answer you.</td></tr>
@@ -51,8 +51,9 @@
 <h2 id="location">3. Location and sensors</h2>
 <ul>
 <li><strong>During a walk</strong> the app records your route while tracking is on. Tracking starts when you tap Start and stops when you finish.</li>
-<li><strong>Background location</strong> is only used if you allow "always" location access and the feature is enabled. It lets your walk keep recording with the screen off. A notification shows while it is active.</li>
+<li><strong>Screen off:</strong> PhotoWalk only asks for location "while using the app" and never asks for "always" access. While a walk is running, a notification stays visible so the walk keeps recording with the screen off. Tracking ends when you finish the walk.</li>
 <li><strong>Motion and step count</strong> come from your phone's built-in step sensor (Android "Physical activity" or iOS "Motion &amp; Fitness") and are only read during a walk.</li>
+<li><strong>Health Connect (Android) and Apple Health (iOS)</strong> are optional. If you turn on "Steps from Health Connect / Apple Health" in Settings, the app reads your step count for the time of a walk, read-only. It never writes health data, never shares it with third parties, and never uses it for advertising. You can turn it off in Settings or revoke access in Health Connect / Apple Health at any time.</li>
 <li>You can change or revoke location, camera, photo, motion and notification permissions at any time in your phone's settings. Some features need them to work.</li>
 </ul>
 <h2 id="visibility">4. What other people can see</h2>
