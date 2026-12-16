@@ -1,4 +1,4 @@
-// Upload page (photowalk.synapsci.com/upload). Edited by hand, like style.css.
+// Upload page (photowalk.synapsci.com/upload) and the same block on the home page. Edited by hand, like style.css.
 // PHOTOWALK (address and public key) and exifDigits() are put in the page by scripts/build-website.mjs.
 // How it works: migrations/036_device_uploads.sql
 (() => {
@@ -234,5 +234,13 @@
   try {
     saved = sessionStorage.getItem("upload_secret") || "";
   } catch {}
-  start(/^[0-9a-f]{32}$/.test(saved) ? saved : "");
+  const begin = () => start(/^[0-9a-f]{32}$/.test(saved) ? saved : "");
+  // On the home page the block is at the bottom: nothing is asked from the server until a visitor gets there
+  const block = document.getElementById("upload");
+  if (!block || !window.IntersectionObserver) return void begin();
+  new IntersectionObserver((entries, observer) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    observer.disconnect();
+    begin();
+  }, { rootMargin: "300px" }).observe(block);
 })();

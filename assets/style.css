@@ -135,6 +135,7 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .upload .wrap { max-width: 760px; }
 .upload h1 { font-size: 34px; margin: 0 0 4px; }
 .upload h2 { font-size: 21px; margin: 0 0 8px; }
+.upload h2.section-title { font-size: 28px; margin-bottom: 6px; }
 .upload .muted { color: var(--text-2); margin: 16px 0 0; }
 .scan { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: center; }
 .scan svg { display: block; width: 100%; height: auto; border-radius: 12px; }
