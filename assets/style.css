@@ -128,3 +128,35 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .site-footer a:hover { color: var(--primary); }
 @media (max-width: 640px) { .site-footer .wrap { grid-template-columns: 1fr 1fr; } .site-footer .about { grid-column: 1 / -1; } }
 @media (max-width: 640px) { table { font-size: 14px; } th, td { padding: 8px; } }
+
+/* Upload page */
+[hidden] { display: none !important; }
+.upload { padding: 36px 0 56px; }
+.upload .wrap { max-width: 760px; }
+.upload h1 { font-size: 34px; margin: 0 0 4px; }
+.upload h2 { font-size: 21px; margin: 0 0 8px; }
+.upload .muted { color: var(--text-2); margin: 16px 0 0; }
+.scan { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: center; }
+.scan svg { display: block; width: 100%; height: auto; border-radius: 12px; }
+.scan ol { margin: 0; padding-left: 20px; }
+.scan li { margin: 6px 0; }
+.code { margin: 4px 0 0; font: 800 26px/1.3 ui-monospace, Consolas, Menlo, monospace; letter-spacing: 1px; }
+.who { margin: 0 0 16px; }
+.drop { position: relative; display: grid; gap: 4px; place-items: center; text-align: center; padding: 44px 20px; border: 2px dashed var(--primary); border-radius: var(--radius); background: var(--card-2); cursor: pointer; }
+.drop strong { font-size: 20px; }
+.drop small { color: var(--text-2); margin-top: 8px; }
+.drop.over, .drop:hover { background: var(--bg-2); }
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.drop:focus-within { outline: 3px solid var(--info); outline-offset: 2px; }
+.sent { margin: 16px 0 0; font-weight: 700; color: var(--success); }
+.sent:empty { display: none; }
+.files { list-style: none; margin: 12px 0 0; padding: 0; }
+.files li { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 10px 0 12px; border-bottom: 1px solid var(--border); font-size: 15px; }
+.files .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.files .state { color: var(--text-2); }
+.files i { position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; background: var(--primary); border-radius: 2px; }
+.files .done .state { color: var(--success); font-weight: 700; }
+.files .done i, .files .failed i { display: none; }
+.files .failed .state { color: var(--primary-dark); }
+.files button { font: inherit; font-weight: 700; color: var(--primary-dark); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+@media (max-width: 640px) { .scan { grid-template-columns: 1fr; } .scan #qr { max-width: 260px; margin: 0 auto; width: 100%; } }

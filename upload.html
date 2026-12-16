@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upload photos | PhotoWalk</title>
+<meta name="description" content="Send photos from a computer, tablet, camera card or another phone to your PhotoWalk app.">
+<link rel="canonical" href="https://photowalk.synapsci.com/upload.html">
+<meta name="theme-color" content="#FAF7F0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PhotoWalk">
+<meta property="og:title" content="Upload photos | PhotoWalk">
+<meta property="og:description" content="Send photos from a computer, tablet, camera card or another phone to your PhotoWalk app.">
+<meta property="og:url" content="https://photowalk.synapsci.com/upload.html">
+<meta property="og:image" content="https://photowalk.synapsci.com/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+    <nav class="nav" aria-label="Main"><a href="/">Home</a><a href="/support.html">Support</a><a href="/privacy.html" class="optional">Privacy</a><a href="/terms.html" class="optional">Terms</a></nav>
+  </div>
+</header>
+<main>
+<div class="upload"><div class="wrap">
+<h1>Upload photos</h1>
+<p class="section-sub">Send photos from this device to your PhotoWalk app.</p>
+<noscript><div class="callout">This page needs JavaScript.</div></noscript>
+<div id="offline" class="callout" role="status" hidden>No connection to PhotoWalk. Trying again.</div>
+
+<div id="scan" class="card scan" hidden>
+  <div id="qr" role="img" aria-label="QR code to scan with the PhotoWalk app"></div>
+  <div>
+    <h2>Scan this code with the app</h2>
+    <ol>
+      <li>Open PhotoWalk on your phone</li>
+      <li>Open the menu and tap <strong>Add Photos</strong></li>
+      <li>Tap <strong>Scan code</strong></li>
+    </ol>
+    <p class="muted">Or type this code in the app:</p>
+    <p id="code" class="code"></p>
+  </div>
+</div>
+
+<div id="send" class="card" hidden>
+  <p class="who">Connected to <strong id="who"></strong> until <span id="until"></span></p>
+  <label id="drop" class="drop">
+    <input id="pick" type="file" accept="image/*,.heic,.heif" multiple>
+    <strong>Drop photos here</strong>
+    <span>or click to choose them</span>
+    <small>JPEG, PNG, HEIC or WebP. RAW photos must be saved as JPEG first.</small>
+  </label>
+  <p id="sent" class="sent" role="status"></p>
+  <ul id="files" class="files"></ul>
+</div>
+
+<div id="ended" class="card" hidden>
+  <h2>The connection has ended</h2>
+  <p>Photos you already sent are in the app.</p>
+  <button id="again" type="button" class="btn btn-primary">Show a new code</button>
+</div>
+
+<div id="open-app" class="card" hidden>
+  <h2>Continue in the app</h2>
+  <p>This connects the other device to your PhotoWalk app.</p>
+  <a id="open-link" class="btn btn-primary" href="photowalk://">Open PhotoWalk</a>
+</div>
+</div></div>
+<script>window.PHOTOWALK = {"url":"https://alrquhuwfbjnrywalqag.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFscnF1aHV3ZmJqbnJ5d2FscWFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM0ODk0MjMsImV4cCI6MjA3OTA2NTQyM30.C8LaAObvH3GiFEUnFUzw-ggLsd6JlvXVjUA3TFg8G-0"};
+function exifDigits(bytes            )         {
+  for (let i = 0; i + 14 < bytes.length; i++) {
+    // "Exif\0\0", then the TIFF header: "II*\0" (small end first) or "MM\0*"
+    if (bytes[i] !== 0x45 || bytes[i + 1] !== 0x78 || bytes[i + 2] !== 0x69 || bytes[i + 3] !== 0x66) continue;
+    if (bytes[i + 4] !== 0 || bytes[i + 5] !== 0) continue;
+    const start = i + 6;
+    const little = bytes[start] === 0x49 && bytes[start + 1] === 0x49;
+    if (!little && !(bytes[start] === 0x4d && bytes[start + 1] === 0x4d)) continue;
+
+    const num = (at        , size        ) => {
+      let value = 0;
+      for (let n = 0; n < size; n++) value = value * 256 + (bytes[start + at + (little ? size - 1 - n : n)] ?? 0);
+      return value;
+    };
+    const find = (dir        , tag        ) => {
+      if (!dir || start + dir + 2 > bytes.length) return 0;
+      const count = Math.min(num(dir, 2), 500);
+      for (let n = 0; n < count; n++) {
+        const entry = dir + 2 + n * 12;
+        if (num(entry, 2) === tag) return num(entry + 8, 4);
+      }
+      return 0;
+    };
+
+    const exif = find(num(4, 4), 0x8769);
+    // DateTimeOriginal, else DateTimeDigitized
+    for (const at of [find(exif, 0x9003), find(exif, 0x9004)]) {
+      if (!at) continue;
+      let text = "";
+      for (let n = 0; n < 19; n++) text += String.fromCharCode(bytes[start + at + n] ?? 0);
+      if (/^\d{4}:\d\d:\d\d \d\d:\d\d:\d\d$/.test(text) && !text.startsWith("0000")) return text.replace(/\D/g, "");
+    }
+    return "0";
+  }
+  return "0";
+}</script>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/upload.js"></script>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+      <p>Photo walks, challenges and contests with your club, company or city.</p>
+      <p>&copy; 2026 SynapSci, Sweden. Contact: <a href="mailto:support@synapsci.com">support@synapsci.com</a></p>
+    </div>
+    <div>
+      <h4>App</h4>
+      <ul>
+        <li><a href="/#features">Features</a></li>
+        <li><a href="/upload.html">Upload photos</a></li>
+        <li><a href="/support.html">Help &amp; support</a></li>
+        <li><a href="/invite.html">Got an invitation?</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="/privacy.html">Privacy Policy</a></li>
+        <li><a href="/terms.html">Terms of Service</a></li>
+        <li><a href="/delete-account.html">Delete your account</a></li>
+        <li><a href="/child-safety.html">Child safety standards</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
