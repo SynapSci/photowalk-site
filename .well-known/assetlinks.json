@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.synapsci.photowalk",
+      "sha256_cert_fingerprints": [
+        "B8:78:FA:53:68:D6:4A:4F:FC:16:7F:05:C6:F0:B4:27:50:56:F8:0D:0F:2F:A0:EC:4A:4C:27:19:C0:DD:53:39"
+      ]
+    }
+  }
+]
