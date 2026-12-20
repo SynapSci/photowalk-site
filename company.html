@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company plan | PhotoWalk</title>
+<meta name="description" content="PhotoWalk for companies: unlimited clubs, teams, contests and meetups. $1 per member a month, minimum $199, billed by card or invoice.">
+<link rel="canonical" href="https://photowalk.synapsci.com/company.html">
+<meta name="theme-color" content="#FAF7F0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PhotoWalk">
+<meta property="og:title" content="Company plan | PhotoWalk">
+<meta property="og:description" content="PhotoWalk for companies: unlimited clubs, teams, contests and meetups. $1 per member a month, minimum $199, billed by card or invoice.">
+<meta property="og:url" content="https://photowalk.synapsci.com/company.html">
+<meta property="og:image" content="https://photowalk.synapsci.com/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+    <nav class="nav" aria-label="Main"><a href="/">Home</a><a href="/company.html" aria-current="page">Companies</a><a href="/support.html">Support</a><a href="/privacy.html" class="optional">Privacy</a><a href="/terms.html" class="optional">Terms</a></nav>
+  </div>
+</header>
+<main>
+<div class="company"><div class="wrap">
+<h1>Company plan</h1>
+<p class="meta">Photo walks, contests and meetups for your whole company, on the app your people already use. No app-store purchase needed: you pay us directly.</p>
+
+<div class="grid">
+  <div class="card"><h3>Monthly</h3><p class="price"><span id="price-month">$1</span> <small>per member a month</small></p><p class="meta">Minimum <span id="price-min">$199</span> a month (covers up to <span id="min-seats">199</span> members). New members are added pro rata.</p></div>
+  <div class="card"><h3>Yearly contract</h3><p class="price"><span id="price-year">$10</span> <small>per member a year</small></p><p class="meta">12 months for the price of 10. Seats are counted again at each renewal.</p></div>
+</div>
+
+<h2>What your clubs get</h2>
+<ul>
+  <li>Unlimited members, teams, club admins and moderators</li>
+  <li>Unlimited open contests and upcoming meetups</li>
+  <li>10 voter reminders per contest, club stats for all your clubs</li>
+  <li>Your logo and colour on contest pages and share videos</li>
+  <li>Admins get PhotoWalk Plus</li>
+</ul>
+<p>All members of your clubs count, whether they walk every day or not. Members never pay. Prices are without VAT; Swedish VAT is added for customers in Sweden, and EU businesses with a VAT number are billed with reverse charge.</p>
+
+<h2>Get started</h2>
+<p class="meta">Sign in with your PhotoWalk account (the same email and password as in the app). The clubs you own in the app can join the plan. No account yet? Install the app and create one first.</p>
+
+<div id="signin" class="card">
+  <h3>Sign in</h3>
+  <form id="signin-form">
+    <label class="field">Email<input id="email" type="email" autocomplete="email" required></label>
+    <label class="field">Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <p id="signin-error" class="error" role="alert" hidden></p>
+    <div><button id="signin-btn" type="submit" class="btn btn-primary">Sign in</button></div>
+    <p class="meta">Forgot your password? Reset it in the app (Sign in &rarr; Forgot password). Signed in with this page only until you close the tab.</p>
+  </form>
+</div>
+
+<div id="buy" hidden>
+  <p class="who">Signed in as <strong id="who"></strong> <button id="signout" type="button" class="link">Sign out</button></p>
+  <div id="companies" hidden></div>
+  <div class="card">
+    <h3>New company plan</h3>
+    <form id="buy-form">
+      <label class="field">Company name<input id="company" type="text" maxlength="120" autocomplete="organization" required></label>
+      <label class="field">Billing email (invoices and receipts)<input id="billing" type="email" autocomplete="email" required></label>
+      <fieldset>
+        <legend>Billing</legend>
+        <label class="check"><input type="radio" name="interval" value="month" checked><span><strong>Monthly</strong><small>$1 per member a month, minimum $199</small></span></label>
+        <label class="check"><input type="radio" name="interval" value="year"><span><strong>Yearly contract</strong><small>$10 per member a year, minimum $1,990</small></span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Clubs you own</legend>
+        <div id="clubs"></div>
+      </fieldset>
+      <p id="quote" class="quote" aria-live="polite"></p>
+      <p id="buy-error" class="error" role="alert" hidden></p>
+      <div><button id="buy-btn" type="submit" class="btn btn-primary">Continue to payment</button></div>
+      <p class="meta">Payment by card through Stripe. Need to pay by invoice (bank transfer)? Email <a href="mailto:support@synapsci.com?subject=PhotoWalk%20Company%20plan%3A%20invoice">support@synapsci.com</a> and we set it up.</p>
+    </form>
+  </div>
+</div>
+
+<div id="thanks" class="card" hidden>
+  <h3>Thank you!</h3>
+  <p>Your company plan is being activated. Your clubs get the Company level within a minute; a receipt is on its way to your billing email.</p>
+  <p><a class="btn btn-primary" href="/company.html">See your company plan</a></p>
+</div>
+
+<noscript><p>This page needs JavaScript. Or email <a href="mailto:support@synapsci.com?subject=PhotoWalk%20Company%20plan">support@synapsci.com</a>.</p></noscript>
+<p class="meta">Questions about the Company plan? <a href="mailto:support@synapsci.com?subject=PhotoWalk%20Company%20plan">support@synapsci.com</a></p>
+</div></div>
+<script>window.PHOTOWALK = {"url":"https://alrquhuwfbjnrywalqag.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFscnF1aHV3ZmJqbnJ5d2FscWFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM0ODk0MjMsImV4cCI6MjA3OTA2NTQyM30.C8LaAObvH3GiFEUnFUzw-ggLsd6JlvXVjUA3TFg8G-0"}; window.PHOTOWALK_COMPANY = {"perMemberCents":100,"minCents":19900,"yearlyDiscount":0.16666666666666666};</script>
+<script src="/assets/company.js"></script>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+      <p>Photo walks, challenges and contests with your club, company or city.</p>
+      <p>&copy; 2026 SynapSci, Sweden. Contact: <a href="mailto:support@synapsci.com">support@synapsci.com</a></p>
+    </div>
+    <div>
+      <h4>App</h4>
+      <ul>
+        <li><a href="/#features">Features</a></li>
+        <li><a href="/upload.html">Upload photos</a></li>
+        <li><a href="/support.html">Help &amp; support</a></li>
+        <li><a href="/invite.html">Got an invitation?</a></li>
+        <li><a href="/company.html">Company plan</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="/privacy.html">Privacy Policy</a></li>
+        <li><a href="/terms.html">Terms of Service</a></li>
+        <li><a href="/delete-account.html">Delete your account</a></li>
+        <li><a href="/child-safety.html">Child safety standards</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

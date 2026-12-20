@@ -1,0 +1,247 @@
+// Company plan page (company.html): sign in with the PhotoWalk account (email + password, the same as in the app),
+// pick the clubs you own, then company-checkout sends you to Stripe Checkout. ?done=1 / ?cancelled=1 after Stripe.
+// The session lives in sessionStorage only (gone when the tab closes). Built by scripts/build-website.mjs.
+(function () {
+  "use strict";
+  var cfg = window.PHOTOWALK || {};
+  var price = window.PHOTOWALK_COMPANY || { perMemberCents: 100, minCents: 19900, yearlyDiscount: 2 / 12 };
+  var KEY = "photowalk.company.session";
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var session = null;
+  var clubs = [];
+  var companies = [];
+
+  function money(cents) {
+    var v = cents / 100;
+    return "$" + (v % 1 === 0 ? v.toLocaleString("en-US") : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  }
+  var minSeats = Math.ceil(price.minCents / price.perMemberCents);
+  function unit(interval) { return interval === "year" ? Math.round(price.perMemberCents * 12 * (1 - price.yearlyDiscount)) : price.perMemberCents; }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
+      else node.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) node.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return node;
+  }
+
+  function show(id) {
+    ["signin", "buy", "thanks"].forEach(function (s) { $(s).hidden = s !== id; });
+  }
+
+  function setError(id, text) {
+    var box = $(id);
+    box.textContent = text || "";
+    box.hidden = !text;
+  }
+
+  // ── Session ─────────────────────────────────────────
+  function load() {
+    try {
+      var s = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (s && s.access_token && s.expires_at * 1000 > Date.now() + 60000) return s;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function save(s) {
+    session = s;
+    if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(KEY);
+  }
+
+  function authHeaders() {
+    return { apikey: cfg.key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" };
+  }
+
+  function call(path, body) {
+    return fetch(cfg.url + path, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.status === 401) { save(null); show("signin"); throw new Error("Please sign in again."); }
+        if (!r.ok) throw new Error(data.error || data.message || "Something went wrong (" + r.status + ").");
+        return data;
+      });
+    });
+  }
+  function rpc(name, body) { return call("/rest/v1/rpc/" + name, body); }
+
+  function signIn(e) {
+    e.preventDefault();
+    setError("signin-error", "");
+    var btn = $("signin-btn");
+    btn.disabled = true;
+    fetch(cfg.url + "/auth/v1/token?grant_type=password", {
+      method: "POST",
+      headers: { apikey: cfg.key, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }),
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.d.access_token) throw new Error(res.d.error_description || res.d.msg || "Wrong email or password.");
+        save({ access_token: res.d.access_token, expires_at: res.d.expires_at || Math.floor(Date.now() / 1000) + (res.d.expires_in || 3600), email: res.d.user && res.d.user.email });
+        $("password").value = "";
+        return start();
+      })
+      .catch(function (err) { setError("signin-error", err.message); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function signOut() {
+    save(null);
+    show("signin");
+  }
+
+  // ── Buy form ────────────────────────────────────────
+  function selectedIds() {
+    return Array.prototype.map.call(document.querySelectorAll("#clubs input:checked"), function (i) { return i.value; });
+  }
+
+  var quoteTimer = null;
+  function quote() {
+    clearTimeout(quoteTimer);
+    quoteTimer = setTimeout(function () {
+      var ids = selectedIds();
+      var p = ids.length ? rpc("owned_clubs_member_count", { p_team_ids: ids }) : Promise.resolve(0);
+      p.then(function (members) { renderQuote(Number(members) || 0); }).catch(function () { renderQuote(0); });
+    }, 150);
+  }
+
+  function renderQuote(members) {
+    var interval = document.querySelector('input[name="interval"]:checked').value;
+    var seats = Math.max(members, minSeats);
+    var total = seats * unit(interval);
+    $("quote").textContent =
+      members + (members === 1 ? " member" : " members") + " in the selected clubs. You pay for " + seats + " seats" +
+      (seats > members ? " (the minimum)" : "") + ": " + money(total) + (interval === "year" ? " a year" : " a month") +
+      ", plus VAT where it applies.";
+  }
+
+  function renderClubs() {
+    var list = $("clubs");
+    list.textContent = "";
+    var free = clubs.filter(function (c) { return !c.company_id; });
+    if (!clubs.length) {
+      list.appendChild(el("p", { class: "meta", text: "You don't own a club yet. Create one in the app first (Clubs → Create club), then come back. You can also add clubs after paying." }));
+    }
+    clubs.forEach(function (c) {
+      var taken = !!c.company_id;
+      var input = el("input", { type: "checkbox", value: c.team_id, onchange: quote });
+      if (taken) input.disabled = true;
+      else if (free.length === 1) input.checked = true;
+      list.appendChild(el("label", { class: "check" + (taken ? " muted" : "") }, [
+        input,
+        el("span", {}, [
+          el("strong", { text: c.name }),
+          el("small", { text: c.member_count + (c.member_count === 1 ? " member" : " members") + (taken ? " · already in " + c.company_name : "") }),
+        ]),
+      ]));
+    });
+    quote();
+  }
+
+  function renderCompanies() {
+    var box = $("companies");
+    box.textContent = "";
+    var shown = companies.filter(function (c) { return c.status !== "pending"; });
+    box.hidden = !shown.length;
+    if (!shown.length) return;
+    box.appendChild(el("h2", { text: "Your company plans" }));
+    var labels = { active: "Active", past_due: "Payment failed: Stripe is retrying", cancelled: "Cancelled" };
+    shown.forEach(function (c) {
+      var inIds = (c.clubs || []).map(function (x) { return x.team_id; });
+      var rows = (c.clubs || []).map(function (x) {
+        return el("li", {}, [
+          x.name + " ",
+          c.is_owner && c.status !== "cancelled" ? el("button", { type: "button", class: "link", text: "Remove", onclick: function () { change("company_remove_club", c.id, x.team_id); } }) : null,
+        ]);
+      });
+      var addable = c.is_owner && c.status !== "cancelled" ? clubs.filter(function (x) { return !x.company_id && inIds.indexOf(x.team_id) < 0; }) : [];
+      addable.forEach(function (x) {
+        rows.push(el("li", { class: "muted" }, [
+          x.name + " ",
+          el("button", { type: "button", class: "link", text: "Add to this plan", onclick: function () { change("company_add_club", c.id, x.team_id); } }),
+        ]));
+      });
+      box.appendChild(el("div", { class: "card" }, [
+        el("h3", { text: c.name }),
+        el("p", { class: "meta", text: (labels[c.status] || c.status) + " · " + (c.interval === "year" ? "yearly" : "monthly") +
+          " · " + c.member_count + " members, billed for " + (c.billed_seats || minSeats) + " seats" +
+          (c.current_period_end ? " · renews " + new Date(c.current_period_end).toLocaleDateString() : "") }),
+        rows.length ? el("ul", {}, rows) : el("p", { class: "meta", text: "No clubs yet." }),
+        el("p", { class: "meta", text: "Seats follow your member count once a day. Invoices, card and cancelling: see the email from Stripe or contact support." }),
+      ]));
+    });
+  }
+
+  function change(fn, companyId, teamId) {
+    rpc(fn, { p_company_id: companyId, p_team_id: teamId })
+      .then(refresh)
+      .catch(function (err) { alert(err.message); });
+  }
+
+  function refresh() {
+    return Promise.all([rpc("my_owned_clubs"), rpc("my_companies")]).then(function (res) {
+      clubs = res[0] || [];
+      companies = res[1] || [];
+      renderClubs();
+      renderCompanies();
+    });
+  }
+
+  function buy(e) {
+    e.preventDefault();
+    setError("buy-error", "");
+    var btn = $("buy-btn");
+    btn.disabled = true;
+    btn.textContent = "Opening Stripe…";
+    call("/functions/v1/company-checkout", {
+      companyName: $("company").value.trim(),
+      billingEmail: $("billing").value.trim(),
+      interval: document.querySelector('input[name="interval"]:checked').value,
+      teamIds: selectedIds(),
+    })
+      .then(function (d) {
+        if (!d.url) throw new Error("Could not start the payment.");
+        location.href = d.url;
+      })
+      .catch(function (err) {
+        setError("buy-error", err.message);
+        btn.disabled = false;
+        btn.textContent = "Continue to payment";
+      });
+  }
+
+  function start() {
+    show("buy");
+    $("who").textContent = session.email || "your account";
+    if (!$("billing").value) $("billing").value = session.email || "";
+    return refresh().catch(function (err) { setError("buy-error", err.message); });
+  }
+
+  // ── Init ────────────────────────────────────────────
+  $("price-month").textContent = money(price.perMemberCents);
+  $("price-min").textContent = money(price.minCents);
+  $("price-year").textContent = money(unit("year"));
+  $("min-seats").textContent = String(minSeats);
+  $("signin-form").addEventListener("submit", signIn);
+  $("buy-form").addEventListener("submit", buy);
+  $("signout").addEventListener("click", signOut);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="interval"]'), function (i) { i.addEventListener("change", quote); });
+
+  if (params.get("done") === "1") {
+    show("thanks");
+    return;
+  }
+  if (params.get("cancelled") === "1") {
+    setError("buy-error", "Payment was cancelled. Nothing was charged.");
+    setError("signin-error", "Payment was cancelled. Nothing was charged. Sign in to try again.");
+  }
+  session = load();
+  if (session) start();
+  else show("signin");
+})();
