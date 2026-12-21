@@ -25,8 +25,16 @@
     });
   }
 
-  function publicPhoto(path) {
-    return cfg.url + "/storage/v1/object/public/photos/" + path.split("/").map(encodeURIComponent).join("/");
+  // The photos bucket is private: ask for signed links (storage gives them only for photos of public contests)
+  function signPhotos(paths) {
+    if (!paths.length) return Promise.resolve({});
+    return fetch(cfg.url + "/storage/v1/object/sign/photos", {
+      method: "POST", headers: headers, body: JSON.stringify({ expiresIn: 3600, paths: paths }),
+    }).then(function (r) { return r.ok ? r.json() : []; }).then(function (list) {
+      var map = {};
+      (list || []).forEach(function (s) { if (s.path && s.signedURL) map[s.path] = cfg.url + "/storage/v1" + s.signedURL; });
+      return map;
+    }).catch(function () { return {}; });
   }
 
   function fmtDate(iso, withTime) {
@@ -83,6 +91,9 @@
     rpc("public_contest", { p_id: id }).then(function (c) {
       if (!c) return message("Contest not found", "This contest doesn't exist or isn't public any more.");
       if (c.members_only) return message("Members-only contest", "This contest is for club members — open it in the app.", appUrl);
+      var paths = (c.winners || []).map(function (w) { return w.storage_path; }).concat(c.entries || []).filter(Boolean);
+      return signPhotos(paths).then(function (signed) {
+      var publicPhoto = function (p) { return signed[p] || ""; };
       var dates = fmtDate(c.contest_start_date) + " – " + fmtDate(c.contest_end_date);
       var nodes = [
         el("h1", { text: c.name }),
@@ -97,16 +108,17 @@
       ];
       if (c.winners && c.winners.length) {
         nodes.push(el("h2", { text: "Winners" }));
-        nodes.push(grid(c.winners.filter(function (w) { return w.storage_path; }).map(function (w) {
+        nodes.push(grid(c.winners.filter(function (w) { return w.storage_path && signed[w.storage_path]; }).map(function (w) {
           var place = w.rank === 1 ? "1st" : w.rank === 2 ? "2nd" : w.rank === 3 ? "3rd" : w.rank + "th";
           return { src: publicPhoto(w.storage_path), place: place, caption: w.username || "", alt: place + " place" };
         })));
       }
       if (c.entries && c.entries.length) {
         nodes.push(el("h2", { text: "Some of the entries" }));
-        nodes.push(grid(c.entries.map(function (p) { return { src: publicPhoto(p), alt: "Contest entry" }; })));
+        nodes.push(grid(c.entries.filter(function (p) { return signed[p]; }).map(function (p) { return { src: publicPhoto(p), alt: "Contest entry" }; })));
       }
       show(nodes, c.name);
+      });
     }).catch(function () { message("Couldn't load the contest", "Check your connection and try again."); });
   }
 
