@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email confirmed | PhotoWalk</title>
+<meta name="description" content="Your PhotoWalk email address is confirmed.">
+<link rel="canonical" href="https://photowalk.synapsci.com/confirmed.html">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FAF7F0">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="PhotoWalk">
+<meta property="og:title" content="Email confirmed | PhotoWalk">
+<meta property="og:description" content="Your PhotoWalk email address is confirmed.">
+<meta property="og:url" content="https://photowalk.synapsci.com/confirmed.html">
+<meta property="og:image" content="https://photowalk.synapsci.com/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+    <nav class="nav" aria-label="Main"><a href="/" class="optional">Home</a><a href="/company.html">Companies</a><a href="/support.html">Support</a><a href="/privacy.html" class="optional">Privacy</a><a href="/terms.html" class="optional">Terms</a></nav>
+  </div>
+</header>
+<main>
+<article class="doc"><div class="wrap">
+<h1 id="confirm-title">Your email is confirmed</h1>
+<p class="meta" id="confirm-text">Your PhotoWalk account is ready. Open the app and sign in with your email and password.</p>
+<div class="actions" style="margin-top:28px"><a class="btn btn-primary" href="photowalk://">Open the app</a></div>
+<p style="margin-top:28px">Something not working? Write to <a href="mailto:support@synapsci.com?subject=Email%20confirmation">support@synapsci.com</a>.</p>
+</div></article>
+<script>
+(function () {
+  // A used or expired link arrives with an error in the address
+  var info = (location.hash || "") + (location.search || "");
+  if (/error/i.test(info)) {
+    document.getElementById("confirm-title").textContent = "This link no longer works";
+    document.getElementById("confirm-text").textContent = "The confirmation link was already used or is too old. If your account is not confirmed yet, open the app, sign in, and tap Resend email to get a new link.";
+  }
+})();
+</script>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="about">
+      <a class="brand" href="/"><img src="/assets/logo.webp" alt="" width="36" height="36">PhotoWalk</a>
+      <p>Photo walks, challenges and contests with your club, company or city.</p>
+      <p>&copy; 2026 SynapSci, Sweden. Contact: <a href="mailto:support@synapsci.com">support@synapsci.com</a></p>
+    </div>
+    <div>
+      <h4>App</h4>
+      <ul>
+        <li><a href="/#features">Features</a></li>
+        <li><a href="/upload.html">Upload photos</a></li>
+        <li><a href="/support.html">Help &amp; support</a></li>
+        <li><a href="/invite.html">Got an invitation?</a></li>
+        <li><a href="/company.html">Company plan</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Legal</h4>
+      <ul>
+        <li><a href="/privacy.html">Privacy Policy</a></li>
+        <li><a href="/terms.html">Terms of Service</a></li>
+        <li><a href="/delete-account.html">Delete your account</a></li>
+        <li><a href="/child-safety.html">Child safety standards</a></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
