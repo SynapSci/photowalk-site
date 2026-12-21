@@ -11,6 +11,7 @@
   var session = null;
   var clubs = [];
   var companies = [];
+  var admins = {};
 
   function money(cents) {
     var v = cents / 100;
@@ -173,9 +174,53 @@
           " · " + c.member_count + " members, billed for " + (c.billed_seats || minSeats) + " seats" +
           (c.current_period_end ? " · renews " + new Date(c.current_period_end).toLocaleDateString() : "") }),
         rows.length ? el("ul", {}, rows) : el("p", { class: "meta", text: "No clubs yet." }),
+        renderAdmins(c),
         el("p", { class: "meta", text: "Seats follow your member count once a day. Invoices, card and cancelling: see the email from Stripe or contact support." }),
       ]));
     });
+  }
+
+  // Admins: they can see the plan, its clubs and its bill; only the owner adds or removes them
+  function renderAdmins(c) {
+    var list = admins[c.id] || [];
+    var rows = list.map(function (a) {
+      return el("li", {}, [
+        a.username + (a.is_owner ? " (owner)" : " "),
+        c.is_owner && !a.is_owner ? el("button", { type: "button", class: "link", text: "Remove", onclick: function () { removeAdmin(c.id, a); } }) : null,
+      ]);
+    });
+    var box = el("div", { class: "admins" }, [
+      el("h4", { text: "Admins" }),
+      el("p", { class: "meta", text: "Admins can see this plan, its clubs and its bill. Only the owner can change anything." }),
+      rows.length ? el("ul", {}, rows) : null,
+    ]);
+    if (c.is_owner) {
+      var input = el("input", { type: "text", maxlength: "120", autocomplete: "off", placeholder: "PhotoWalk username or email", "aria-label": "Username or email of the new admin" });
+      var error = el("p", { class: "error", role: "alert", hidden: "hidden" });
+      var btn = el("button", { type: "submit", class: "btn btn-primary", text: "Add admin" });
+      var form = el("form", { class: "add-admin" }, [el("label", { class: "field" }, ["Add an admin", input]), error, el("div", {}, [btn])]);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        error.hidden = true;
+        btn.disabled = true;
+        rpc("company_add_admin", { p_company_id: c.id, p_login: input.value })
+          .then(refresh)
+          .catch(function (err) {
+            error.textContent = err.message;
+            error.hidden = false;
+            btn.disabled = false;
+          });
+      });
+      box.appendChild(form);
+    }
+    return box;
+  }
+
+  function removeAdmin(companyId, a) {
+    if (!confirm("Remove " + a.username + " as admin? They can no longer see this company plan.")) return;
+    rpc("company_set_admin", { p_company_id: companyId, p_user_id: a.user_id, p_is_admin: false })
+      .then(refresh)
+      .catch(function (err) { alert(err.message); });
   }
 
   function change(fn, companyId, teamId) {
@@ -188,8 +233,15 @@
     return Promise.all([rpc("my_owned_clubs"), rpc("my_companies")]).then(function (res) {
       clubs = res[0] || [];
       companies = res[1] || [];
-      renderClubs();
-      renderCompanies();
+      var shown = companies.filter(function (c) { return c.status !== "pending"; });
+      return Promise.all(shown.map(function (c) {
+        return rpc("company_admin_list", { p_company_id: c.id }).catch(function () { return []; });
+      })).then(function (lists) {
+        admins = {};
+        shown.forEach(function (c, i) { admins[c.id] = lists[i] || []; });
+        renderClubs();
+        renderCompanies();
+      });
     });
   }
 

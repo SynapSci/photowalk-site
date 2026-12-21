@@ -218,4 +218,8 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .company .error { margin: 0; color: var(--primary-dark); font-weight: 700; }
 .company .who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; color: var(--text-2); }
 .company button.link { font: inherit; font-weight: 700; color: var(--primary-dark); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.company .admins { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.company .admins h4 { margin: 0; }
+.company .admins ul, .company .admins p { margin: 0; }
+.company .add-admin { display: grid; gap: 8px; max-width: 420px; }
 .company .btn[disabled] { opacity: 0.6; cursor: default; }
