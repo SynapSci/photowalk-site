@@ -191,7 +191,7 @@
     });
     var box = el("div", { class: "admins" }, [
       el("h4", { text: "Admins" }),
-      el("p", { class: "meta", text: "Admins can see this plan, its clubs and its bill. Only the owner can change anything." }),
+      el("p", { class: "meta", text: "Admins can see this plan, its clubs and its bill, and get Plus while the plan is active. Only the owner can change anything." }),
       rows.length ? el("ul", {}, rows) : null,
     ]);
     if (c.is_owner) {
