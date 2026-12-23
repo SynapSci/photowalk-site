@@ -223,3 +223,8 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .company .admins ul, .company .admins p { margin: 0; }
 .company .add-admin { display: grid; gap: 8px; max-width: 420px; }
 .company .btn[disabled] { opacity: 0.6; cursor: default; }
+
+/* Page opened from the Android app: links to the Company plan are hidden, in running text they become plain text */
+.from-android a[href^="/company.html"] { display: none; }
+.from-android li:has(> a[href^="/company.html"]) { display: none; }
+.from-android article.doc a[href^="/company.html"] { display: inline; color: inherit; text-decoration: none; pointer-events: none; }
