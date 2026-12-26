@@ -48,6 +48,15 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
 </ul>
 <p>All members of your clubs count, whether they walk every day or not. Members never pay. Prices are without VAT; Swedish VAT is added for customers in Sweden, and EU businesses with a VAT number are billed with reverse charge.</p>
 
+<h2>Private to your people</h2>
+<div class="grid four">
+  <div class="card"><h3>Hidden club</h3><p class="meta">Outsiders can't find your clubs, contests, photos or people.</p></div>
+  <div class="card"><h3>Easy to get in</h3><p class="meta">A company code, a QR poster or a list of email addresses. Nothing to install for IT.</p></div>
+  <div class="card"><h3>One account each</h3><p class="meta">People use their own account and keep their photos and walks if they leave.</p></div>
+  <div class="card"><h3>Privacy for employees</h3><p class="meta">You see teams, never one person's steps, km, routes or places in your contests.</p></div>
+</div>
+<p>You choose the most people the plan may have, so the bill never grows by surprise. Need single sign-on (Microsoft, Google, Okta)? <a href="mailto:photowalk@synapsci.com?subject=PhotoWalk%20Company%20plan%3A%20single%20sign-on">photowalk@synapsci.com</a>.</p>
+
 <h2>Get started</h2>
 <p class="meta">Sign in with your PhotoWalk account (the same email and password as in the app). The clubs you own in the app can join the plan. No account yet? Install the app and create one first.</p>
 
@@ -65,8 +74,8 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
 <div id="buy" hidden>
   <p class="who">Signed in as <strong id="who"></strong> <button id="signout" type="button" class="link">Sign out</button></p>
   <div id="companies" hidden></div>
-  <div class="card">
-    <h3>New company plan</h3>
+  <details id="new-plan" class="card" open>
+    <summary>New company plan</summary>
     <form id="buy-form">
       <label class="field">Company name<input id="company" type="text" maxlength="120" autocomplete="organization" required></label>
       <label class="field">Billing email (invoices and receipts)<input id="billing" type="email" autocomplete="email" required></label>
@@ -77,6 +86,7 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
       </fieldset>
       <fieldset>
         <legend>Clubs you own</legend>
+        <p class="meta">Clubs in the plan become hidden: only their members can find them.</p>
         <div id="clubs"></div>
       </fieldset>
       <p id="quote" class="quote" aria-live="polite"></p>
@@ -84,7 +94,7 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
       <div><button id="buy-btn" type="submit" class="btn btn-primary">Continue to payment</button></div>
       <p class="meta">Payment by card through Stripe. Need to pay by invoice (bank transfer)? Email <a href="mailto:photowalk@synapsci.com?subject=PhotoWalk%20Company%20plan%3A%20invoice">photowalk@synapsci.com</a> and we set it up.</p>
     </form>
-  </div>
+  </details>
 </div>
 
 <div id="thanks" class="card" hidden>
@@ -97,6 +107,8 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
 <p class="meta">Questions about the Company plan? <a href="mailto:photowalk@synapsci.com?subject=PhotoWalk%20Company%20plan">photowalk@synapsci.com</a></p>
 </div></div>
 <script>window.PHOTOWALK = {"url":"https://alrquhuwfbjnrywalqag.supabase.co","key":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFscnF1aHV3ZmJqbnJ5d2FscWFnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM0ODk0MjMsImV4cCI6MjA3OTA2NTQyM30.C8LaAObvH3GiFEUnFUzw-ggLsd6JlvXVjUA3TFg8G-0"}; window.PHOTOWALK_COMPANY = {"perMemberCents":100,"minCents":19900,"yearlyDiscount":0.16666666666666666};</script>
+<script src="/assets/qrcode.js"></script>
+<script src="/assets/company-admin.js"></script>
 <script src="/assets/company.js"></script>
 </main>
 <footer class="site-footer">

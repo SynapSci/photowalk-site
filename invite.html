@@ -31,6 +31,18 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
 <main>
 <article class="doc"><div class="wrap">
 <h1>You're invited!</h1>
+<div id="company-invite" hidden>
+<p class="meta">Your company invites you to PhotoWalk. It is free for you.</p>
+<div class="card" style="text-align:center"><p class="meta" style="margin:0">Your company code</p><p id="company-code" style="font-size:30px;font-weight:800;letter-spacing:3px;margin:4px 0"></p></div>
+<div class="steps" style="margin-top:28px">
+  <div class="card"><h3>Get the app</h3><p>PhotoWalk for Android or iPhone (coming soon to the stores).</p></div>
+  <div class="card"><h3>Your own account</h3><p>Sign in, or sign up with your own private email address.</p></div>
+  <div class="card"><h3>Join your company</h3><p>Open Clubs, tap Join your company and type the code.</p></div>
+</div>
+<p style="margin-top:24px"><a id="open-app" class="btn btn-primary" href="photowalk://invite">I have the app</a></p>
+<p>Your company never sees your routes or places, and only your team's result in company contests. You can leave at any time and keep your photos and walks.</p>
+</div>
+<div id="club-invite">
 <p class="meta">Someone invited you to join their club or team on PhotoWalk.</p>
 <div class="steps" style="margin-top:28px">
   <div class="card"><h3>Install PhotoWalk</h3><p>Get the app for Android or iPhone (coming soon to the stores).</p></div>
@@ -38,8 +50,19 @@ try{if(/[?&]from=android(&|$)/.test(location.search))sessionStorage.setItem("fro
   <div class="card"><h3>Accept</h3><p>The invitation is waiting in your notifications and on the Clubs page. Tap Accept to join.</p></div>
 </div>
 <p style="margin-top:28px">Already have an account with a different email? Ask the person who invited you to invite your username instead.</p>
+</div>
 <p>Didn't expect this? You can ignore the invitation, or ask us to delete it: <a href="mailto:photowalk@synapsci.com?subject=Delete%20my%20invitation">photowalk@synapsci.com</a>.</p>
 </div></article>
+<script>
+(function () {
+  var code = (new URLSearchParams(location.search).get("c") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 40);
+  if (!code) return;
+  document.getElementById("company-code").textContent = code;
+  document.getElementById("open-app").href = "photowalk://invite?c=" + encodeURIComponent(code);
+  document.getElementById("company-invite").hidden = false;
+  document.getElementById("club-invite").hidden = true;
+})();
+</script>
 </main>
 <footer class="site-footer">
   <div class="wrap">

@@ -227,6 +227,45 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .company .admins ul, .company .admins p { margin: 0; }
 .company .add-admin { display: grid; gap: 8px; max-width: 420px; }
 .company .btn[disabled] { opacity: 0.6; cursor: default; }
+.company .grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.company .grid.four .card { margin: 0; }
+.company summary { font-weight: 700; font-size: 18px; cursor: pointer; }
+.company details[open] summary { margin-bottom: 14px; }
+/* Pages of a running plan (company-admin.js) */
+#companies { scroll-margin-top: 76px; }
+.company .admin { padding: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); overflow: hidden; }
+.company .tabs { display: grid; gap: 4px; align-content: start; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--card-2); }
+.company .tabs button { font: inherit; font-weight: 700; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-2); cursor: pointer; }
+.company .tabs button[aria-selected="true"] { background: var(--text); color: #fff; }
+.company .panel { padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-height: 300px; }
+.company .panel h4 { margin: 4px 0 0; font-size: 18px; }
+.company .panel p, .company .panel ul { margin: 0; }
+.company .nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.company .nums div { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.company .nums strong { display: block; font-size: 20px; }
+.company .nums span { color: var(--text-2); font-size: 14px; }
+.company .todo { list-style: none; padding: 0; }
+.company .todo li { display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--border); }
+.company .todo .done { color: var(--text-2); }
+.company .admin .btn { font: inherit; font-weight: 700; min-width: 150px; justify-self: start; }
+.company .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.company .bar input[type="search"] { flex: 1 1 180px; }
+.company .panel input[type="search"], .company .panel textarea { font: inherit; min-height: 46px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); width: 100%; min-width: 0; }
+.company .scroll { overflow-x: auto; }
+.company .scroll td { font-size: 14px; }
+.company .act { white-space: nowrap; text-align: right; }
+.company .join-code { display: flex; gap: 18px; align-items: center; }
+.company .join-code strong { font-size: 24px; letter-spacing: 2px; }
+.company .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.company .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+.company .panel .callout { margin: 0; }
+.company .ok { color: var(--success); font-weight: 700; }
+@media (max-width: 700px) {
+  .company .admin { grid-template-columns: minmax(0, 1fr); }
+  .company .tabs { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
+  .company .grid.four, .company .opts { grid-template-columns: minmax(0, 1fr); }
+  .company .join-code { flex-wrap: wrap; }
+}
 
 /* Page opened from the Android app: links to the Company plan are hidden, in running text they become plain text */
 .from-android a[href^="/company.html"] { display: none; }

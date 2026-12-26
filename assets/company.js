@@ -1,5 +1,6 @@
 // Company plan page (company.html): sign in with the PhotoWalk account (email + password, the same as in the app),
 // pick the clubs you own, then company-checkout sends you to Stripe Checkout. ?done=1 / ?cancelled=1 after Stripe.
+// Owners and admins of a running plan get the pages of company-admin.js (people, invitations, code, limit).
 // The session lives in sessionStorage only (gone when the tab closes). Built by scripts/build-website.mjs.
 (function () {
   "use strict";
@@ -12,6 +13,7 @@
   var clubs = [];
   var companies = [];
   var admins = {};
+  var jumped = false;
 
   function money(cents) {
     var v = cents / 100;
@@ -97,6 +99,8 @@
     show("signin");
   }
 
+  var admin = window.CompanyAdmin({ el: el, rpc: rpc, call: call, money: money, unit: unit, minSeats: minSeats });
+
   // ── Buy form ────────────────────────────────────────
   function selectedIds() {
     return Array.prototype.map.call(document.querySelectorAll("#clubs input:checked"), function (i) { return i.value; });
@@ -150,6 +154,8 @@
     box.textContent = "";
     var shown = companies.filter(function (c) { return c.status !== "pending"; });
     box.hidden = !shown.length;
+    // Who already has a plan sees it first; another one is a rare case
+    $("new-plan").open = !shown.length;
     if (!shown.length) return;
     box.appendChild(el("h2", { text: "Your company plans" }));
     var labels = { active: "Active", past_due: "Payment failed: Stripe is retrying", cancelled: "Cancelled" };
@@ -165,18 +171,24 @@
       addable.forEach(function (x) {
         rows.push(el("li", { class: "muted" }, [
           x.name + " ",
-          el("button", { type: "button", class: "link", text: "Add to this plan", onclick: function () { change("company_add_club", c.id, x.team_id); } }),
+          el("button", { type: "button", class: "link", text: "Add to this plan", onclick: function () { if (confirm("Add " + x.name + "?\n\nClubs in a company plan are hidden: only their members can find them.")) change("company_add_club", c.id, x.team_id); } }),
         ]));
       });
-      box.appendChild(el("div", { class: "card" }, [
+      var head = [
         el("h3", { text: c.name }),
         el("p", { class: "meta", text: (labels[c.status] || c.status) + " · " + (c.interval === "year" ? "yearly" : "monthly") +
           " · " + c.member_count + " members, billed for " + (c.billed_seats || minSeats) + " seats" +
           (c.current_period_end ? " · renews " + new Date(c.current_period_end).toLocaleDateString() : "") }),
+      ];
+      var clubsAndAdmins = el("div", {}, [
+        el("h4", { text: "Clubs" }),
         rows.length ? el("ul", {}, rows) : el("p", { class: "meta", text: "No clubs yet." }),
         renderAdmins(c),
         el("p", { class: "meta", text: "Seats follow your member count once a day. Invoices, card and cancelling: see the email from Stripe or contact support." }),
-      ]));
+      ]);
+      if (c.status === "cancelled") return box.appendChild(el("div", { class: "card" }, head.concat([clubsAndAdmins])));
+      head.forEach(function (n) { box.appendChild(n); });
+      box.appendChild(admin(c, clubsAndAdmins));
     });
   }
 
@@ -191,7 +203,7 @@
     });
     var box = el("div", { class: "admins" }, [
       el("h4", { text: "Admins" }),
-      el("p", { class: "meta", text: "Admins can see this plan, its clubs and its bill, and get Plus while the plan is active. Only the owner can change anything." }),
+      el("p", { class: "meta", text: "Admins can see this plan and its bill, invite, approve and remove people, and get Plus while the plan is active. Only the owner changes clubs, admins, the code and the limit." }),
       rows.length ? el("ul", {}, rows) : null,
     ]);
     if (c.is_owner) {
@@ -241,6 +253,7 @@
         shown.forEach(function (c, i) { admins[c.id] = lists[i] || []; });
         renderClubs();
         renderCompanies();
+        if (shown.length && !jumped) { jumped = true; $("companies").scrollIntoView(); }
       });
     });
   }

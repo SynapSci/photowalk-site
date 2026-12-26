@@ -1,0 +1,287 @@
+// Company pages after sign-in (company.html): overview, people, invite list, ways to join, settings.
+// Everything goes through the functions of migration 095, which check who is owner or admin.
+// No activity of anyone is shown here: only who is in. Used by company.js.
+(function () {
+  "use strict";
+  var SITE = "https://photowalk.synapsci.com";
+  var VIA = { code: "Company code", invite: "Invited", club: "From the club" };
+  var PAGE = 100;
+
+  window.CompanyAdmin = function (ctx) {
+    var el = ctx.el, rpc = ctx.rpc, call = ctx.call, money = ctx.money, unit = ctx.unit, minSeats = ctx.minSeats;
+    var tabs = {};
+
+    function day(iso) { return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""; }
+    function people(n) { return n + (n === 1 ? " person" : " people"); }
+    function button(text, onclick, kind) { return el("button", { type: "button", class: "btn " + (kind || "btn-ghost"), text: text, onclick: onclick }); }
+    function link(text, onclick) { return el("button", { type: "button", class: "link", text: text, onclick: onclick }); }
+    function boxes(list) {
+      return el("div", { class: "nums" }, list.map(function (x) { return el("div", {}, [el("strong", { text: x[0] }), el("span", { text: x[1] })]); }));
+    }
+    function working(btn, promise) {
+      btn.disabled = true;
+      return promise.then(function (r) { btn.disabled = false; return r; }, function (e) { btn.disabled = false; throw e; });
+    }
+
+    // c: a row of my_companies; overview: the clubs and admins, made by company.js
+    return function (c, overview) {
+      var root = el("div", { class: "card admin" });
+      var panel = el("div", { class: "panel" });
+      var info = null;
+      var tab = tabs[c.id] || "Overview";
+      var menu = el("div", { class: "tabs", role: "tablist" });
+
+      function note(text, bad) { var n = el("p", { class: bad ? "error" : "ok", role: bad ? "alert" : "status", text: text }); return n; }
+      function fail(err) { panel.appendChild(note(err.message, true)); }
+      function fill(nodes) { panel.textContent = ""; nodes.forEach(function (n) { if (n) panel.appendChild(n); }); }
+      function open(name) {
+        tab = tabs[c.id] = name;
+        Array.prototype.forEach.call(menu.children, function (b) { b.setAttribute("aria-selected", String(b.textContent === (name === "Invite" ? "People" : name))); });
+        fill([el("p", { class: "meta", text: "Loading…" })]);
+        rpc("company_access", { p_company: c.id }).then(function (a) { info = a; return views[name](); }).catch(function (e) { fill([]); fail(e); });
+      }
+
+      function todo(done, text, label, go) {
+        return el("li", { class: done ? "done" : "" }, [el("span", { text: (done ? "✓ " : "○ ") + text }), done ? null : link(label, go)]);
+      }
+
+      var views = {
+        Overview: function () {
+          fill([
+            boxes([[info.people + " of " + info.seat_limit, "places used"], [String(info.waiting), "waiting"], [String(info.invited), "invited"]]),
+            info.waiting ? el("p", {}, [people(info.waiting) + " waiting. ", link("Look", function () { open("People"); })]) : null,
+            el("h4", { text: "Get your people in" }),
+            el("ul", { class: "todo" }, [
+              todo(info.has_club, info.has_club ? "Your club is hidden: only your people can find it" : "Add a club below. It becomes hidden for others", "", function () {}),
+              todo(!!info.code, "Make a company code for posters and your intranet", "Start", function () { open("Ways to join"); }),
+              todo(info.invited > 0 || info.people > 5, "Invite people from a list of email addresses", "Start", function () { open("Invite"); }),
+            ]),
+            overview,
+          ]);
+        },
+
+        People: function () {
+          var search = el("input", { type: "search", placeholder: "Name or work email", "aria-label": "Search people" });
+          var list = el("div", {});
+          var limit = PAGE, timer = null;
+          function act(btn, name, body) { working(btn, rpc(name, body)).then(load).catch(function (e) { alert(e.message); }); }
+          function row(cells, actions) { return el("tr", {}, cells.map(function (t) { return el("td", { text: t || "–" }); }).concat([el("td", { class: "act" }, actions)])); }
+          function load() {
+            return rpc("company_people_list", { p_company: c.id, p_search: search.value, p_limit: limit }).then(function (d) {
+              var rows = d.waiting.map(function (w) {
+                return row([w.name, w.email, w.reason === "full" ? "Waiting for a place" : "Waiting for approval", ""], [
+                  link("Approve", function (e) { act(e.target, "company_decide", { p_company: c.id, p_user: w.user_id, p_approve: true }); }), " ",
+                  link("Decline", function (e) { act(e.target, "company_decide", { p_company: c.id, p_user: w.user_id, p_approve: false }); }),
+                ]);
+              }).concat(d.people.map(function (p) {
+                return row([p.name, p.email, p.owner ? "Owner of the plan" : p.admin ? "Company admin" : VIA[p.via], p.teams], [p.owner ? null : link("Remove", function (e) {
+                  if (confirm("Remove " + p.name + "?\n\nThey no longer see the club, its contests, photos and people. They keep their PhotoWalk account and photos. They can only come back with a new invitation.")) act(e.target, "company_remove_person", { p_company: c.id, p_user: p.user_id });
+                })]);
+              }), d.invited.map(function (i) {
+                return row([i.email, "", i.sent_at ? "Invited " + day(i.sent_at) : "Email not sent yet", ""], [link("Cancel", function (e) { act(e.target, "company_cancel_invite", { p_invite: i.id }); })]);
+              }));
+              list.textContent = "";
+              list.appendChild(el("p", { class: "meta", text: people(d.total) + (search.value ? " found" : " in " + c.name) + " · " + d.waiting.length + " waiting · " + d.invited.length + " invited" }));
+              list.appendChild(el("div", { class: "scroll" }, [el("table", {}, [
+                el("thead", {}, [el("tr", {}, ["Work name", "Work email", "Got in by", "Team", ""].map(function (t) { return el("th", { text: t }); }))]),
+                el("tbody", {}, rows),
+              ])]));
+              if (d.people.length < d.total) list.appendChild(button("Show more", function () { limit += PAGE * 2; load(); }));
+              list.appendChild(el("p", { class: "meta", text: "You see who is in, not what they do. Walks, steps and km are never shown here." }));
+            }).catch(function (e) { list.textContent = ""; list.appendChild(note(e.message, true)); });
+          }
+          search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { limit = PAGE; load(); }, 300); });
+          fill([
+            el("div", { class: "bar" }, [search, button("Invite people", function () { open("Invite"); }, "btn-primary"), button("Download list", function (e) { download(e.target); })]),
+            info.unsent ? el("p", {}, [info.unsent + " invitation emails were not sent yet. ", link("Send them now", function (e) { e.target.disabled = true; sendAll(function () {}).then(load, function (err) { alert(err.message); load(); }); })]) : null,
+            list,
+          ]);
+          return load();
+        },
+
+        Invite: function () {
+          var text = el("textarea", { rows: "8", placeholder: "anna@company.com\nbo@company.com", "aria-label": "Email addresses" });
+          var file = el("input", { type: "file", accept: ".csv,.txt,text/csv,text/plain", "aria-label": "Upload a file" });
+          var out = el("div", {});
+          function emails() {
+            return text.value.split(/[\s,;]+/).map(function (t) { return t.replace(/^["'<(]+|["'>).]+$/g, ""); }).filter(function (t) { return t.indexOf("@") >= 0; });
+          }
+          file.addEventListener("change", function () {
+            if (!file.files[0]) return;
+            var reader = new FileReader();
+            reader.onload = function () { text.value = String(reader.result); check(); };
+            reader.readAsText(file.files[0]);
+          });
+          function check() {
+            var list = emails();
+            out.textContent = "";
+            if (!list.length) return out.appendChild(note("Type or paste at least one email address.", true));
+            return rpc("company_invite_people", { p_company: c.id, p_emails: list }).then(function (r) {
+              out.appendChild(boxes([[String(r["new"]), "will be invited"], [String(r.already), "are already in or invited"], [String(r.invalid_count), "can't be read"]]));
+              if (r.invalid_count) out.appendChild(el("p", { class: "meta", text: "Can't be read: " + r.invalid.join(", ") + (r.invalid_count > r.invalid.length ? " …" : "") }));
+              var over = r.people + r["new"] - r.seat_limit;
+              if (over > 0) out.appendChild(el("p", { class: "callout", text: "If everyone joins you need " + (r.people + r["new"]) + " places, and you have " + r.seat_limit + ". Raise the limit in Settings, or the last " + over + " wait in line." }));
+              if (!r["new"]) return;
+              var status = el("p", { class: "meta", role: "status" });
+              var send = button("Send " + r["new"] + (r["new"] === 1 ? " invitation" : " invitations"), function () {
+                working(send, rpc("company_invite_people", { p_company: c.id, p_emails: list, p_send: true }).then(function () {
+                  return sendAll(function (n, left) { status.textContent = n + " sent, " + left + " to go…"; });
+                })).then(function (n) {
+                  out.textContent = "";
+                  text.value = "";
+                  out.appendChild(note(n + (n === 1 ? " invitation" : " invitations") + " sent."));
+                }).catch(function (e) { status.textContent = e.message; });
+              }, "btn-primary");
+              out.appendChild(send);
+              out.appendChild(status);
+            }).catch(function (e) { out.appendChild(note(e.message, true)); });
+          }
+          fill([
+            el("h4", { text: "Invite people" }),
+            el("p", { class: "meta", text: "Paste email addresses, or upload a CSV file. Private addresses work too. Each person gets an email with their own code." }),
+            text,
+            el("div", { class: "bar" }, [button("Check the list", check, "btn-primary"), file]),
+            out,
+            el("p", { class: "callout", text: "Only invite people your company may contact. We use the addresses for this invitation, remind once after 7 days, and delete them after 30 days if they don't join." }),
+          ]);
+        },
+
+        "Ways to join": function () {
+          var k = info.code;
+          var owner = info.is_owner;
+          if (!k && !owner) return fill([el("p", { text: "There is no company code yet. The owner of the plan can make one." }), inviteRow()]);
+          var on = el("input", { type: "checkbox" }); on.checked = k ? k.enabled : true;
+          var approve = el("input", { type: "checkbox" }); approve.checked = k ? k.approve : true;
+          var stop = el("input", { type: "date" }); stop.value = k ? (k.expires_at || "").slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
+          var uses = el("input", { type: "number", min: "1", max: "100000" }); uses.value = k ? k.max_uses || "" : "100";
+          [on, approve, stop, uses].forEach(function (i) { i.disabled = !owner; });
+          function save(fresh) {
+            return rpc("company_save_code", { p_company: c.id, p_enabled: on.checked, p_approve: approve.checked, p_new: fresh,
+              p_expires_at: stop.value ? stop.value + "T23:59:59Z" : null, p_max_uses: uses.value ? Number(uses.value) : null }).then(function () { open("Ways to join"); });
+          }
+          var url = k && SITE + "/invite?c=" + encodeURIComponent(k.code);
+          var expired = k && ((k.expires_at && new Date(k.expires_at) < new Date()) || (k.max_uses && k.uses >= k.max_uses));
+          fill([
+            el("h4", { text: "Company code" }),
+            el("p", { class: "meta", text: "For a poster, your intranet, or people without a work email." }),
+            k ? el("div", { class: "join-code" }, [qr(url), el("div", {}, [
+              el("strong", { text: k.code }),
+              el("p", { class: "meta", text: k.uses + (k.max_uses ? " of " + k.max_uses : "") + " used" + (expired ? " · stopped, change the limits below" : k.enabled ? "" : " · off") }),
+              el("p", {}, [link("Copy link", function (e) { navigator.clipboard.writeText(url).then(function () { e.target.textContent = "Copied"; }); }), " ", link("Print poster", function () { poster(k.code, url); })]),
+            ])]) : null,
+            el("div", { class: "opts" }, [
+              el("label", { class: "check" }, [on, el("span", {}, [el("strong", { text: "Code works" }), el("small", { text: "Turn it off to stop it at once" })])]),
+              el("label", { class: "check" }, [approve, el("span", {}, [el("strong", { text: "Approve each person" }), el("small", { text: "An admin says yes before someone gets in" })])]),
+              el("label", { class: "field" }, ["Stops working on (empty: never)", stop]),
+              el("label", { class: "field" }, ["Can be used by (empty: no limit)", uses]),
+            ]),
+            owner ? el("div", { class: "bar" }, [
+              button(k ? "Save" : "Make the code", function (e) { working(e.target, save(false)).catch(function (x) { alert(x.message); }); }, "btn-primary"),
+              k ? button("New code", function (e) { if (confirm("Make a new code? The old one stops at once, also on posters.")) working(e.target, save(true)).catch(function (x) { alert(x.message); }); }) : null,
+            ]) : el("p", { class: "meta", text: "Only the owner of the plan can change this." }),
+            inviteRow(),
+          ]);
+        },
+
+        Settings: function () {
+          var limit = el("input", { type: "number", min: String(Math.max(1, info.people)), max: "100000" });
+          limit.value = info.seat_limit;
+          limit.disabled = !info.is_owner;
+          var cost = el("p", { class: "meta" });
+          function price() {
+            var seats = Math.max(Number(limit.value) || 0, minSeats);
+            cost.textContent = "At most " + money(seats * unit(c.interval)) + (c.interval === "year" ? " a year" : " a month") + ", without VAT. You pay for the people who are in, not for the limit. When it is full, new people wait and you get a message.";
+          }
+          limit.addEventListener("input", price);
+          price();
+          var out = el("div", {});
+          fill([
+            el("h4", { text: "Most people" }),
+            el("label", { class: "field" }, ["The company plan never grows above this number", limit]),
+            cost,
+            info.is_owner ? button("Save", function (e) {
+              working(e.target, rpc("company_set_limit", { p_company: c.id, p_limit: Number(limit.value) })).then(function (n) {
+                out.textContent = "";
+                out.appendChild(note("Saved." + (n ? " " + people(n) + " waiting got in." : "")));
+              }).catch(function (x) { out.textContent = ""; out.appendChild(note(x.message, true)); });
+            }, "btn-primary") : el("p", { class: "meta", text: "Only the owner of the plan can change this." }),
+            out,
+            el("h4", { text: "Always on for company clubs" }),
+            el("ul", {}, [
+              el("li", { text: "Hidden: outsiders can't find your clubs, teams, contests, meetups or people." }),
+              el("li", { text: "Company only: contests and meetups are for members, and have no public links, videos or posters." }),
+              el("li", { text: "Team results only: nobody at your company sees one person's steps, km, routes or places in the club or its contests." }),
+            ]),
+            el("p", { class: "meta", text: "These rules are for your clubs. They never change a person's own profile, photos or walks." }),
+          ]);
+        },
+      };
+
+      function inviteRow() {
+        return el("div", { class: "row" }, [el("div", {}, [el("strong", { text: "Invite list" }), el("p", { class: "meta", text: info.invited + (info.invited === 1 ? " invitation is" : " invitations are") + " open" })]), link("Invite people", function () { open("Invite"); })]);
+      }
+
+      function sendAll(progress) {
+        var total = 0;
+        function next() {
+          return call("/functions/v1/send-company-invites", { companyId: c.id }).then(function (r) {
+            total += r.sent;
+            if (!r.sent && r.left) throw new Error("The invitations are saved, but " + r.left + " emails could not be sent. Try again later from People.");
+            if (!r.left) return total;
+            progress(total, r.left);
+            return next();
+          });
+        }
+        return next();
+      }
+
+      function download(btn) {
+        var rows = [["Work name", "Work email", "Got in by", "Team", "Since"]];
+        function safe(v) { v = String(v || ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+        function page(offset) {
+          return rpc("company_people_list", { p_company: c.id, p_limit: 1000, p_offset: offset }).then(function (d) {
+            d.people.forEach(function (p) { rows.push([p.name, p.email, VIA[p.via], p.teams, (p.joined_at || "").slice(0, 10)]); });
+            return offset + d.people.length < d.total && d.people.length ? page(offset + 1000) : null;
+          });
+        }
+        working(btn, page(0)).then(function () {
+          var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (r) { return r.map(safe).join(","); }).join("\r\n")], { type: "text/csv" })), download: "people.csv" });
+          a.click();
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        }).catch(function (e) { alert(e.message); });
+      }
+
+      function qr(url) {
+        var q = window.qrcode(0, "M");
+        q.addData(url);
+        q.make();
+        return el("img", { src: q.createDataURL(6, 8), alt: "QR code to join", width: "148", height: "148" });
+      }
+
+      function poster(code, url) {
+        var w = window.open("", "_blank");
+        if (!w) return alert("Allow pop-ups for this page to print the poster.");
+        var d = w.document;
+        d.title = "PhotoWalk poster";
+        d.body.style.cssText = "font-family:Arial,sans-serif;text-align:center;color:#16324F;padding:40px";
+        [["h1", c.name + " is on PhotoWalk", "font-size:44px;margin:0 0 8px"], ["p", "Walk, take photos and join contests with your colleagues. Free for you.", "font-size:22px"]].forEach(function (x) {
+          var n = d.createElement(x[0]); n.textContent = x[1]; n.style.cssText = x[2]; d.body.appendChild(n);
+        });
+        var img = d.createElement("img"); img.src = qr(url).src; img.style.cssText = "width:340px;height:340px;image-rendering:pixelated"; d.body.appendChild(img);
+        [["p", "Scan the code, or open Clubs → Join your company in the app and type", "font-size:20px"], ["p", code, "font-size:44px;font-weight:bold;letter-spacing:4px;margin:0"], ["p", "Your company never sees your routes or places.", "font-size:18px;color:#5B6B7C"]].forEach(function (x) {
+          var n = d.createElement(x[0]); n.textContent = x[1]; n.style.cssText = x[2]; d.body.appendChild(n);
+        });
+        img.onload = function () { w.focus(); w.print(); };
+        if (img.complete) img.onload();
+      }
+
+      ["Overview", "People", "Ways to join", "Settings"].forEach(function (name) {
+        menu.appendChild(el("button", { type: "button", role: "tab", text: name, onclick: function () { open(name); } }));
+      });
+      root.appendChild(menu);
+      root.appendChild(panel);
+      open(tab);
+      return root;
+    };
+  };
+})();
