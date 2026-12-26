@@ -183,6 +183,10 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .share .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .share .chips li { background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
 .share .chips .live { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.share .numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0 0 16px; }
+.share .numbers > div { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 8px; text-align: center; }
+.share .numbers b { display: block; font-size: 24px; line-height: 1.25; }
+.share .numbers span { color: var(--text-2); font-size: 14px; }
 .share .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 8px; }
 .share .who { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; }
 .share .who img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--card-2); }

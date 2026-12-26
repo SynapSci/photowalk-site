@@ -73,6 +73,49 @@
     }));
   }
 
+  // Activity contests: totals only. People agreed to show their name inside the contest, not on the internet.
+  function daysLeft(iso) {
+    var h = Math.max(0, Math.ceil((Date.parse(iso) - Date.now()) / 3600000));
+    return h > 48 ? Math.ceil(h / 24) + " days" : h + (h === 1 ? " hour" : " hours");
+  }
+
+  function activityTotal(a) {
+    var n = Number(a.total) || 0;
+    if (a.metric === "time") return [Math.round(n / 3600).toLocaleString("en-US"), "active hours together"];
+    if (a.metric === "steps") return [Math.round(n).toLocaleString("en-US"), "steps together"];
+    if (a.metric === "days") return [Math.round(n).toLocaleString("en-US"), "active days together"];
+    return [(n / 1000 >= 100 ? Math.round(n / 1000) : Math.round(n / 100) / 10).toLocaleString("en-US"), "km together"];
+  }
+
+  function activityNodes(c, appUrl) {
+    var a = c.activity;
+    var now = Date.now();
+    var started = now >= Date.parse(c.contest_start_date);
+    var ended = now > Date.parse(c.contest_end_date);
+    var phase = c.cancelled_at ? "Cancelled" : a.results_out ? "Results are out" : ended ? "Results soon" : started ? daysLeft(c.contest_end_date) + " left" : "Starts " + fmtDate(c.contest_start_date);
+    var names = { walk: "Walk", run: "Run", cycle: "Cycle" };
+    var metrics = { distance: "Km", time: "Active time", steps: "Steps", days: "Active days" };
+    var total = activityTotal(a);
+    var box = function (value, label) { return el("div", {}, [el("b", { text: value }), el("span", { text: label })]); };
+    return [
+      el("h1", { text: c.name }),
+      el("p", { class: "meta", text: (c.host ? "Hosted by " + c.host + " · " : "") + fmtDate(c.contest_start_date) + " – " + fmtDate(c.contest_end_date) }),
+      el("ul", { class: "chips" }, [
+        el("li", { class: "live", text: phase }),
+        el("li", { text: (a.kinds || []).map(function (k) { return names[k] || k; }).join(", ") }),
+        el("li", { text: metrics[a.metric] || "" }),
+        el("li", { text: a.teams ? "Teams" : "Each person" }),
+        a.photo_prize ? el("li", { text: "Photo prize" }) : null,
+      ]),
+      el("div", { class: "numbers" }, [
+        box(String(a.people), a.people === 1 ? "person" : "people"),
+        box(total[0], total[1]),
+      ]),
+      c.description ? el("p", { class: "bio", text: c.description }) : null,
+      actions(appUrl),
+    ];
+  }
+
   function contestPhase(c) {
     var now = Date.now();
     var t = function (d) { return d ? Date.parse(d) : NaN; };
@@ -95,7 +138,7 @@
       return signPhotos(paths).then(function (signed) {
       var publicPhoto = function (p) { return signed[p] || ""; };
       var dates = fmtDate(c.contest_start_date) + " – " + fmtDate(c.contest_end_date);
-      var nodes = [
+      var nodes = c.activity ? activityNodes(c, appUrl) : [
         el("h1", { text: c.name }),
         el("p", { class: "meta", text: (c.host ? "Hosted by " + c.host + " · " : "") + dates }),
         el("ul", { class: "chips" }, [
@@ -107,14 +150,14 @@
         actions(appUrl),
       ];
       if (c.winners && c.winners.length) {
-        nodes.push(el("h2", { text: "Winners" }));
+        nodes.push(el("h2", { text: c.activity ? "Photo prize" : "Winners" }));
         nodes.push(grid(c.winners.filter(function (w) { return w.storage_path && signed[w.storage_path]; }).map(function (w) {
           var place = w.rank === 1 ? "1st" : w.rank === 2 ? "2nd" : w.rank === 3 ? "3rd" : w.rank + "th";
           return { src: publicPhoto(w.storage_path), place: place, caption: w.username || "", alt: place + " place" };
         })));
       }
       if (c.entries && c.entries.length) {
-        nodes.push(el("h2", { text: "Some of the entries" }));
+        nodes.push(el("h2", { text: c.activity ? "Photos from the contest" : "Some of the entries" }));
         nodes.push(grid(c.entries.filter(function (p) { return signed[p]; }).map(function (p) { return { src: publicPhoto(p), alt: "Contest entry" }; })));
       }
       show(nodes, c.name);
