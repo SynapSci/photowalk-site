@@ -65,8 +65,10 @@
     return { apikey: cfg.key, Authorization: "Bearer " + session.access_token, "Content-Type": "application/json" };
   }
 
-  function call(path, body) {
-    return fetch(cfg.url + path, { method: "POST", headers: authHeaders(), body: JSON.stringify(body || {}) }).then(function (r) {
+  function call(path, body, prefer) {
+    var headers = authHeaders();
+    if (prefer) headers.Prefer = prefer;
+    return fetch(cfg.url + path, { method: "POST", headers: headers, body: JSON.stringify(body || {}) }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
         if (r.status === 401) { save(null); show("signin"); throw new Error("Please sign in again."); }
         if (!r.ok) throw new Error(data.error || data.message || "Something went wrong (" + r.status + ").");
@@ -186,6 +188,7 @@
       var clubsAndAdmins = el("div", {}, [
         el("h4", { text: "Clubs" }),
         rows.length ? el("ul", {}, rows) : el("p", { class: "meta", text: "No clubs yet." }),
+        c.is_owner && c.status !== "cancelled" ? newClubForm(c) : null,
         renderAdmins(c),
         el("p", { class: "meta", text: "Seats follow your member count once a day. Invoices, card and cancelling: see the email from Stripe or contact support." }),
       ]);
@@ -193,6 +196,34 @@
       head.forEach(function (n) { box.appendChild(n); });
       box.appendChild(admin(c, clubsAndAdmins));
     });
+  }
+
+  // A new club goes into the plan at once, so it is never open to others (the same steps as in the app)
+  function newClubForm(c) {
+    var input = el("input", { type: "text", maxlength: "80", autocomplete: "off", placeholder: "Name of the club", "aria-label": "Name of the new club", required: "required" });
+    var error = el("p", { class: "error", role: "alert", hidden: "hidden" });
+    var btn = el("button", { type: "submit", class: "btn btn-primary", text: "Create club" });
+    var form = el("form", { class: "add-admin add-club" }, [el("label", { class: "field" }, ["Create a club for your people (only they can find it)", input]), error, el("div", {}, [btn])]);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = input.value.trim();
+      if (!name) return;
+      error.hidden = true;
+      btn.disabled = true;
+      var made = null;
+      var me = JSON.parse(atob(session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+      call("/rest/v1/teams", { name: name, kind: "company", visibility: "invite", created_by: me }, "return=representation")
+        .then(function (rows) { made = rows[0]; return call("/rest/v1/team_members", { team_id: made.id, user_id: me, role: "owner" }); })
+        .then(function () { return rpc("company_add_club", { p_company_id: c.id, p_team_id: made.id }); })
+        .then(refresh)
+        .catch(function (err) {
+          if (made) return refresh().then(function () { alert("The club was created, but is not in the plan yet: " + err.message); });
+          error.textContent = err.message;
+          error.hidden = false;
+          btn.disabled = false;
+        });
+    });
+    return form;
   }
 
   // Admins: they can see the plan, its clubs and its bill; only the owner adds or removes them

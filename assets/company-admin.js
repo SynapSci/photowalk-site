@@ -52,7 +52,7 @@
             info.waiting ? el("p", {}, [people(info.waiting) + " waiting. ", link("Look", function () { open("People"); })]) : null,
             el("h4", { text: "Get your people in" }),
             el("ul", { class: "todo" }, [
-              todo(info.has_club, info.has_club ? "Your club is hidden: only your people can find it" : "Add a club below. It becomes hidden for others", "", function () {}),
+              todo(info.has_club, info.has_club ? "Your club is hidden: only your people can find it" : info.is_owner ? "Create a club for your people. Only they can find it" : "The owner of the plan has to add a club", info.is_owner ? "Start" : "", function () { overview.querySelector(".add-club input").focus(); }),
               todo(!!info.code, "Make a company code for posters and your intranet", "Start", function () { open("Ways to join"); }),
               todo((info.domains || []).some(function (d) { return d.works; }), "Let people join with their work email", "Start", function () { open("Ways to join"); }),
               todo(info.invited > 0 || info.people > 5, "Invite people from a list of email addresses", "Start", function () { open("Invite"); }),
