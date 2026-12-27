@@ -7,7 +7,10 @@
       "namespace": "android_app",
       "package_name": "com.synapsci.photowalk",
       "sha256_cert_fingerprints": [
-        "B8:78:FA:53:68:D6:4A:4F:FC:16:7F:05:C6:F0:B4:27:50:56:F8:0D:0F:2F:A0:EC:4A:4C:27:19:C0:DD:53:39"
+        "B8:78:FA:53:68:D6:4A:4F:FC:16:7F:05:C6:F0:B4:27:50:56:F8:0D:0F:2F:A0:EC:4A:4C:27:19:C0:DD:53:39",
+        "99:DF:94:85:AC:C4:DB:63:2E:C3:ED:D6:61:92:FD:DA:F2:BE:88:87:C9:1F:E1:9E:CF:E5:70:69:2E:74:0C:46",
+        "C1:FA:7A:62:CD:93:61:E5:44:5D:4C:1C:D7:C5:78:C3:9C:B4:CD:78:4E:35:85:81:C4:30:DC:72:C1:15:6A:A1",
+        "E9:5B:64:1B:0D:C2:AB:B1:3B:66:25:07:4B:A5:F0:BA:CE:E1:AA:43:E3:4E:FF:0F:CB:F5:A1:0D:2C:F9:A4:57"
       ]
     }
   }
