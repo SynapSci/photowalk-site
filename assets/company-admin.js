@@ -38,7 +38,7 @@
         tab = tabs[c.id] = name;
         Array.prototype.forEach.call(menu.children, function (b) { b.setAttribute("aria-selected", String(b.textContent === (name === "Invite" ? "People" : name))); });
         fill([el("p", { class: "meta", text: "Loading…" })]);
-        rpc("company_access", { p_company: c.id }).then(function (a) { info = a; return views[name](); }).catch(function (e) { fill([]); fail(e); });
+        return rpc("company_access", { p_company: c.id }).then(function (a) { info = a; return views[name](); }).catch(function (e) { fill([]); fail(e); });
       }
 
       function todo(done, text, label, go) {
@@ -149,16 +149,17 @@
 
         "Ways to join": function () {
           var k = info.code;
-          var owner = info.is_owner;
+          var owner = info.is_owner, saveBtn = null;
           if (!k && !owner) return fill([el("p", { text: "There is no company code yet. The owner of the plan can make one." }), emailPart(), inviteRow()]);
           var on = el("input", { type: "checkbox" }); on.checked = k ? k.enabled : true;
           var approve = el("input", { type: "checkbox" }); approve.checked = k ? k.approve : true;
           var stop = el("input", { type: "date" }); stop.value = k ? (k.expires_at || "").slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
           var uses = el("input", { type: "number", min: "1", max: "100000" }); uses.value = k ? k.max_uses || "" : "100";
           [on, approve, stop, uses].forEach(function (i) { i.disabled = !owner; });
+          function saved(text) { return function () { panel.insertBefore(note(text), panel.firstChild); }; }
           function save(fresh) {
             return rpc("company_save_code", { p_company: c.id, p_enabled: on.checked, p_approve: approve.checked, p_new: fresh,
-              p_expires_at: stop.value ? stop.value + "T23:59:59Z" : null, p_max_uses: uses.value ? Number(uses.value) : null }).then(function () { open("Ways to join"); });
+              p_expires_at: stop.value ? stop.value + "T23:59:59Z" : null, p_max_uses: uses.value ? Number(uses.value) : null }).then(function () { return open("Ways to join"); }).then(saved(fresh ? "New code made. The old one stopped." : k ? "Saved." : "Your code is ready."));
           }
           var url = k && SITE + "/invite?c=" + encodeURIComponent(k.code);
           var expired = k && ((k.expires_at && new Date(k.expires_at) < new Date()) || (k.max_uses && k.uses >= k.max_uses));
@@ -177,12 +178,20 @@
               el("label", { class: "field" }, ["Can be used by (empty: no limit)", uses]),
             ]),
             owner ? el("div", { class: "bar" }, [
-              button(k ? "Save" : "Make the code", function (e) { working(e.target, save(false)).catch(function (x) { alert(x.message); }); }, "btn-primary"),
+              saveBtn = button(k ? "Save changes" : "Make the code", function (e) { working(e.target, save(false)).catch(function (x) { alert(x.message); }); }, "btn-primary"),
               k ? button("New code", function (e) { if (confirm("Make a new code? The old one stops at once, also on posters.")) working(e.target, save(true)).catch(function (x) { alert(x.message); }); }) : null,
+              k ? button("Remove code", function (e) {
+                if (confirm("Remove the code? It stops at once, also on posters. People who joined with it stay."))
+                  working(e.target, rpc("company_remove_code", { p_company: c.id }).then(function () { return open("Ways to join"); }).then(saved("Code removed."))).catch(function (x) { alert(x.message); });
+              }) : null,
             ]) : el("p", { class: "meta", text: "Only the owner of the plan can change this." }),
             emailPart(),
             inviteRow(),
           ]);
+          if (k && saveBtn) {
+            saveBtn.disabled = true;
+            [on, approve, stop, uses].forEach(function (i) { i.addEventListener("input", function () { saveBtn.disabled = false; }); });
+          }
         },
 
         Settings: function () {
