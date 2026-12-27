@@ -265,6 +265,15 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .company .domain .wait { color: var(--text-2); font-weight: 700; }
 .company .record code { flex: 1 1 220px; background: var(--bg-2); border-radius: 8px; padding: 9px 12px; font-size: 14px; overflow-wrap: anywhere; }
 .company .bar input[type="text"] { font: inherit; flex: 1 1 180px; min-width: 0; min-height: 46px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); }
+.company .stack { display: grid; gap: 12px; }
+.company .bar select { font: inherit; flex: 1 1 180px; min-height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--text); }
+.company .shares { border: 1px solid var(--border); border-radius: 12px; }
+.company .share-row { padding: 12px 14px; }
+.company .share-row + .share-row { border-top: 1px solid var(--border); }
+.company .share-row > div:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; }
+.company .share-row.small { color: var(--text-2); }
+.company .share-bar { height: 9px; border-radius: 9px; background: var(--border); margin-top: 7px; overflow: hidden; }
+.company .share-bar i { display: block; height: 9px; border-radius: 9px; background: var(--success); }
 .company .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .company .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
 .company .panel .callout { margin: 0; }

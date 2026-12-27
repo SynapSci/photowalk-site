@@ -1,5 +1,5 @@
-// Company pages after sign-in (company.html): overview, people, invite list, ways to join, settings.
-// Everything goes through the functions of migration 095, which check who is owner or admin.
+// Company pages after sign-in (company.html): overview, people, invite list, ways to join, settings, statistics.
+// Everything goes through the functions of migrations 095 to 097, which check who is owner or admin.
 // No activity of anyone is shown here: only who is in. Used by company.js.
 (function () {
   "use strict";
@@ -197,6 +197,17 @@
           limit.addEventListener("input", price);
           price();
           var out = el("div", {});
+          function box(on, change) { var i = el("input", { type: "checkbox" }); i.checked = on; i.disabled = !change || !info.is_owner; if (change) i.addEventListener("change", change); return i; }
+          var ruleNote = el("p", { class: "meta", role: "status" });
+          var lock = box(true);
+          var only = box(info.company_only, function () { if (!only.checked && !confirm("Allow sharing outside?\n\nHosts can then make videos and posters of results, with names and photos of the people who won. It only counts for contests created from now on. The clubs stay hidden.")) { only.checked = true; return; } saveRules(); });
+          var ranking = box(info.allow_ranking, function () { if (!ranking.checked && !confirm("Turn the ranking off?\n\nEveryone is taken off the lists. If you turn it on again, people choose again.")) { ranking.checked = true; return; } saveRules(); });
+          function saveRules() {
+            only.disabled = ranking.disabled = true;
+            rpc("company_save_settings", { p_company: c.id, p_company_only: only.checked, p_allow_ranking: ranking.checked }).then(function () {
+              info.company_only = only.checked; info.allow_ranking = ranking.checked; ruleNote.textContent = "Saved.";
+            }).catch(function (x) { only.checked = info.company_only; ranking.checked = info.allow_ranking; ruleNote.textContent = x.message; }).then(function () { only.disabled = ranking.disabled = false; });
+          }
           fill([
             el("h4", { text: "Most people" }),
             el("label", { class: "field" }, ["The company plan never grows above this number", limit]),
@@ -208,14 +219,52 @@
               }).catch(function (x) { out.textContent = ""; out.appendChild(note(x.message, true)); });
             }, "btn-primary") : el("p", { class: "meta", text: "Only the owner of the plan can change this." }),
             out,
-            el("h4", { text: "Always on for company clubs" }),
-            el("ul", {}, [
-              el("li", { text: "Hidden: outsiders can't find your clubs, teams, contests, meetups or people." }),
-              el("li", { text: "Company only: contests and meetups are for members, and have no public links, videos or posters." }),
-              el("li", { text: "Team results only: nobody at your company sees one person's steps, km, routes or places in the club or its contests." }),
-            ]),
+            el("h4", { text: "Rules of your clubs" }),
+            el("label", { class: "check" }, [lock, el("span", {}, [el("strong", { text: "Hidden club" }), el("small", { text: "Outsiders can't find your clubs, teams, contests, meetups or people. Always on." })])]),
+            el("label", { class: "check" }, [only, el("span", {}, [el("strong", { text: "Company only" }), el("small", { text: "No videos or posters of results outside the company. Off: only for contests created from then on." })])]),
+            el("label", { class: "check" }, [ranking, el("span", {}, [el("strong", { text: "Allow a personal ranking" }), el("small", { text: "Off: only team results. On: each person can choose to be listed, also with a nickname. Only people on the list see it." })])]),
+            ruleNote,
+            el("p", { class: "callout", text: "Nobody at your company ever sees one person's routes or places, who did not join a contest, or one person's steps or km, unless that person chose the ranking." }),
             el("p", { class: "meta", text: "These rules are for your clubs. They never change a person's own profile, photos or walks." }),
           ]);
+        },
+
+        // Groups only: rounded to 5, nothing under 10 people (company_statistics)
+        Statistics: function () {
+          var now = new Date();
+          var pick = el("select", { "aria-label": "Month" });
+          for (var i = 0; i < 12; i++) {
+            var m = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            pick.appendChild(el("option", { value: m.getFullYear() + "-" + String(m.getMonth() + 1).padStart(2, "0") + "-01", text: m.toLocaleDateString("en-GB", { month: "long", year: "numeric" }) }));
+          }
+          var out = el("div", { class: "stack" });
+          var last = null;
+          function share(s, n) { return s.kind === "small" ? "Hidden: fewer than 10 people" : s.kind === "few" ? "Fewer than 5 of " + n : s.kind === "most" ? "Almost all of " + n : "About " + s.people + " of " + n; }
+          function width(s, n) { return s.kind === "few" ? Math.min(1, 2 / n) : s.kind === "most" ? 0.97 : s.people / n; }
+          function line(name, s, n) {
+            var fillBar = el("i", {});
+            if (s.kind !== "small") fillBar.style.width = Math.round(width(s, n) * 100) + "%";
+            return el("div", { class: "share-row" + (s.kind === "small" ? " small" : "") }, [el("div", {}, [el("strong", { text: name }), el("span", { text: share(s, n) })]), s.kind === "small" ? null : el("div", { class: "share-bar" }, [fillBar])]);
+          }
+          function load() {
+            return rpc("company_statistics", { p_company: c.id, p_month: pick.value }).then(function (d) {
+              last = d;
+              out.textContent = "";
+              out.appendChild(boxes([[String(d.contests), d.contests === 1 ? "contest" : "contests"], [String(d.photos), "photos entered"], [String(d.people), "people in the company now"]]));
+              out.appendChild(el("h4", { text: "People taking part in a contest" }));
+              out.appendChild(el("div", { class: "shares" }, [line("Everyone", d.share, d.people)].concat(d.teams.map(function (t) { return line(t.name, t.share, t.people); }))));
+            }).catch(function (e) { last = null; out.textContent = ""; out.appendChild(note(e.message, true)); });
+          }
+          pick.addEventListener("change", load);
+          fill([
+            el("div", { class: "bar" }, [pick, button("Download", function () {
+              if (!last) return;
+              saveCsv("statistics-" + last.month.slice(0, 7) + ".csv", [["Month", "Group", "People", "Taking part"], [last.month.slice(0, 7), "Everyone", last.people, share(last.share, last.people)]].concat(last.teams.map(function (t) { return [last.month.slice(0, 7), t.name, t.people, share(t.share, t.people)]; })));
+            })]),
+            out,
+            el("p", { class: "meta", text: "Numbers are rounded to 5 and small groups are hidden, so they never point to one person. There is no list of names, steps or km behind them, also not in the download." }),
+          ]);
+          return load();
         },
       };
 
@@ -276,20 +325,23 @@
         return next();
       }
 
+      function saveCsv(name, rows) {
+        // A name that starts like a formula stays text in Excel
+        function safe(v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
+        var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (r) { return r.map(safe).join(","); }).join("\r\n")], { type: "text/csv" })), download: name });
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      }
+
       function download(btn) {
         var rows = [["Work name", "Work email", "Got in by", "Team", "Since"]];
-        function safe(v) { v = String(v || ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }
         function page(offset) {
           return rpc("company_people_list", { p_company: c.id, p_limit: 1000, p_offset: offset }).then(function (d) {
             d.people.forEach(function (p) { rows.push([p.name, p.email, VIA[p.via], p.teams, (p.joined_at || "").slice(0, 10)]); });
             return offset + d.people.length < d.total && d.people.length ? page(offset + 1000) : null;
           });
         }
-        working(btn, page(0)).then(function () {
-          var a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (r) { return r.map(safe).join(","); }).join("\r\n")], { type: "text/csv" })), download: "people.csv" });
-          a.click();
-          setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-        }).catch(function (e) { alert(e.message); });
+        working(btn, page(0)).then(function () { saveCsv("people.csv", rows); }).catch(function (e) { alert(e.message); });
       }
 
       function qr(url) {
@@ -316,7 +368,7 @@
         if (img.complete) img.onload();
       }
 
-      ["Overview", "People", "Ways to join", "Settings"].forEach(function (name) {
+      ["Overview", "People", "Ways to join", "Settings", "Statistics"].forEach(function (name) {
         menu.appendChild(el("button", { type: "button", role: "tab", text: name, onclick: function () { open(name); } }));
       });
       root.appendChild(menu);
