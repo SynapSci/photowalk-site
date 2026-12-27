@@ -42,7 +42,7 @@
       }
 
       function todo(done, text, label, go) {
-        return el("li", { class: done ? "done" : "" }, [el("span", { text: (done ? "✓ " : "○ ") + text }), done ? null : link(label, go)]);
+        return el("li", { class: done ? "done" : "" }, [el("span", { text: (done ? "✓ " : "○ ") + text }), done || !label ? null : link(label, go)]);
       }
 
       var views = {

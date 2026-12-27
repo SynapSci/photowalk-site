@@ -13,7 +13,6 @@
   var clubs = [];
   var companies = [];
   var admins = {};
-  var jumped = false;
 
   function money(cents) {
     var v = cents / 100;
@@ -35,7 +34,11 @@
 
   function show(id) {
     ["signin", "buy", "thanks"].forEach(function (s) { $(s).hidden = s !== id; });
+    showAbout(id === "signin");
   }
+
+  // The text that sells the plan: not for people who already have one
+  function showAbout(on) { if ($("about")) $("about").hidden = !on; }
 
   function setError(id, text) {
     var box = $(id);
@@ -253,7 +256,7 @@
         shown.forEach(function (c, i) { admins[c.id] = lists[i] || []; });
         renderClubs();
         renderCompanies();
-        if (shown.length && !jumped) { jumped = true; $("companies").scrollIntoView(); }
+        showAbout(!shown.length);
       });
     });
   }
@@ -285,7 +288,8 @@
     show("buy");
     $("who").textContent = session.email || "your account";
     if (!$("billing").value) $("billing").value = session.email || "";
-    return refresh().catch(function (err) { setError("buy-error", err.message); });
+    window.scrollTo({ top: 0, behavior: "instant" });
+    return refresh().catch(function (err) { if (session) showAbout(true); setError("buy-error", err.message); });
   }
 
   // ── Init ────────────────────────────────────────────

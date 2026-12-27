@@ -232,7 +232,7 @@ details p { margin: 8px 0 0; color: var(--text-2); }
 .company summary { font-weight: 700; font-size: 18px; cursor: pointer; }
 .company details[open] summary { margin-bottom: 14px; }
 /* Pages of a running plan (company-admin.js) */
-#companies { scroll-margin-top: 76px; }
+#signin { scroll-margin-top: 90px; }
 .company .admin { padding: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr); overflow: hidden; }
 .company .tabs { display: grid; gap: 4px; align-content: start; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--card-2); }
 .company .tabs button { font: inherit; font-weight: 700; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: none; color: var(--text-2); cursor: pointer; }
