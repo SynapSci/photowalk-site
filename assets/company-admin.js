@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var SITE = "https://photowalk.synapsci.com";
-  var VIA = { code: "Company code", invite: "Invited", club: "From the club" };
+  var VIA = { code: "Company code", invite: "Invited", club: "From the club", email: "Work email" };
   var PAGE = 100;
 
   window.CompanyAdmin = function (ctx) {
@@ -54,6 +54,7 @@
             el("ul", { class: "todo" }, [
               todo(info.has_club, info.has_club ? "Your club is hidden: only your people can find it" : "Add a club below. It becomes hidden for others", "", function () {}),
               todo(!!info.code, "Make a company code for posters and your intranet", "Start", function () { open("Ways to join"); }),
+              todo((info.domains || []).some(function (d) { return d.works; }), "Let people join with their work email", "Start", function () { open("Ways to join"); }),
               todo(info.invited > 0 || info.people > 5, "Invite people from a list of email addresses", "Start", function () { open("Invite"); }),
             ]),
             overview,
@@ -149,7 +150,7 @@
         "Ways to join": function () {
           var k = info.code;
           var owner = info.is_owner;
-          if (!k && !owner) return fill([el("p", { text: "There is no company code yet. The owner of the plan can make one." }), inviteRow()]);
+          if (!k && !owner) return fill([el("p", { text: "There is no company code yet. The owner of the plan can make one." }), emailPart(), inviteRow()]);
           var on = el("input", { type: "checkbox" }); on.checked = k ? k.enabled : true;
           var approve = el("input", { type: "checkbox" }); approve.checked = k ? k.approve : true;
           var stop = el("input", { type: "date" }); stop.value = k ? (k.expires_at || "").slice(0, 10) : new Date(Date.now() + 90 * 86400000).toISOString().slice(0, 10);
@@ -179,6 +180,7 @@
               button(k ? "Save" : "Make the code", function (e) { working(e.target, save(false)).catch(function (x) { alert(x.message); }); }, "btn-primary"),
               k ? button("New code", function (e) { if (confirm("Make a new code? The old one stops at once, also on posters.")) working(e.target, save(true)).catch(function (x) { alert(x.message); }); }) : null,
             ]) : el("p", { class: "meta", text: "Only the owner of the plan can change this." }),
+            emailPart(),
             inviteRow(),
           ]);
         },
@@ -216,6 +218,45 @@
           ]);
         },
       };
+
+      // Work email: the company proves its domain with a DNS record, then people get in with a 6-digit code
+      function emailPart() {
+        var list = info.domains || [];
+        var owner = info.is_owner;
+        var input = el("input", { type: "text", placeholder: "company.com", "aria-label": "Domain of your company", autocapitalize: "none", spellcheck: "false" });
+        var out = el("p", { class: "error", role: "alert", hidden: "hidden" });
+        function say(text) { out.textContent = text; out.hidden = !text; }
+        function reload() { open("Ways to join"); }
+        var waiting = list.filter(function (d) { return !d.works; });
+        return el("div", { class: "email-part" }, [
+          el("h4", { text: "Work email" }),
+          el("p", { class: "meta", text: "People with an address at your domain get in with a 6-digit code, without approval. They confirm it again every 6 months, so people who left drop out by themselves." }),
+          list.length ? el("div", { class: "domains" }, list.map(function (d) {
+            return el("div", { class: "domain" }, [
+              el("div", { class: "line" }, [el("strong", { text: d.domain }), el("span", { class: d.works ? "ok" : "wait", text: d.works ? "✓ Works" : "Waiting for proof" }),
+                owner ? link("Remove", function (e) { if (confirm("Remove " + d.domain + "?\n\nNobody new can join with it. People who joined with it stay until they have to confirm again.")) working(e.target, rpc("company_remove_domain", { p_company: c.id, p_domain: d.domain })).then(reload).catch(function (x) { say(x.message); }); }) : null]),
+              d.works ? null : el("p", { class: "meta", text: "Ask your IT to add this TXT record to the DNS of " + d.domain + ":" }),
+              d.works ? null : el("div", { class: "record" }, [el("code", { text: d.record }), link("Copy", function (e) { navigator.clipboard.writeText(d.record).then(function () { e.target.textContent = "Copied"; }); })]),
+            ]);
+          })) : null,
+          waiting.length ? el("div", { class: "bar" }, [
+            button("Check now", function (e) {
+              say("");
+              working(e.target, call("/functions/v1/company-work-email", { action: "check", companyId: c.id })).then(function (r) {
+                var left = r.domains.filter(function (d) { return d.status !== "works"; });
+                if (!left.length) return reload();
+                say(left.map(function (d) { return d.status === "taken" ? d.domain + " belongs to another company on PhotoWalk. Write to us." : "The record is not at " + d.domain + " yet. It can take a few hours after your IT added it."; }).join(" "));
+              }).catch(function (x) { say(x.message); });
+            }),
+            el("span", { class: "meta", text: "We also look every hour." }),
+          ]) : null,
+          owner ? el("div", { class: "bar" }, [input, button("Add domain", function (e) {
+            say("");
+            working(e.target, rpc("company_add_domain", { p_company: c.id, p_domain: input.value })).then(reload).catch(function (x) { say(x.message); });
+          }, list.length ? "btn-ghost" : "btn-primary")]) : null,
+          out,
+        ]);
+      }
 
       function inviteRow() {
         return el("div", { class: "row" }, [el("div", {}, [el("strong", { text: "Invite list" }), el("p", { class: "meta", text: info.invited + (info.invited === 1 ? " invitation is" : " invitations are") + " open" })]), link("Invite people", function () { open("Invite"); })]);
