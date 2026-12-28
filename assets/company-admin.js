@@ -29,6 +29,7 @@
       var panel = el("div", { class: "panel" });
       var info = null;
       var tab = tabs[c.id] || "Overview";
+      var editing = null; // { person, teams } of the Edit page
       var menu = el("div", { class: "tabs", role: "tablist" });
 
       function note(text, bad) { var n = el("p", { class: bad ? "error" : "ok", role: bad ? "alert" : "status", text: text }); return n; }
@@ -36,9 +37,18 @@
       function fill(nodes) { panel.textContent = ""; nodes.forEach(function (n) { if (n) panel.appendChild(n); }); }
       function open(name) {
         tab = tabs[c.id] = name;
-        Array.prototype.forEach.call(menu.children, function (b) { b.setAttribute("aria-selected", String(b.textContent === (name === "Invite" ? "People" : name))); });
+        Array.prototype.forEach.call(menu.children, function (b) { b.setAttribute("aria-selected", String(b.textContent === (name === "Invite" || name === "Edit" ? "People" : name))); });
         fill([el("p", { class: "meta", text: "Loading…" })]);
         return rpc("company_access", { p_company: c.id }).then(function (a) { info = a; return views[name](); }).catch(function (e) { fill([]); fail(e); });
+      }
+
+      // Without a club nobody can join, whatever way they use
+      function noClub() {
+        return info.has_club ? null : el("div", { class: "callout" }, [
+          el("strong", { text: "First create a club. " }),
+          info.is_owner ? "Your people meet in a club that only they can find. Until there is one, nobody can join and codes don't work. " : "Nobody can join until the owner of the plan creates a club.",
+          info.is_owner ? link("Create a club", function () { open("Overview").then(function () { var i = overview.querySelector(".add-club input"); if (i) i.focus(); }); }) : null,
+        ]);
       }
 
       function todo(done, text, label, go) {
@@ -75,14 +85,14 @@
                   link("Decline", function (e) { act(e.target, "company_decide", { p_company: c.id, p_user: w.user_id, p_approve: false }); }),
                 ]);
               }).concat(d.people.map(function (p) {
-                return row([p.name, p.email, p.owner ? "Owner of the plan" : p.admin ? "Company admin" : VIA[p.via], p.teams], [p.owner ? null : link("Remove", function (e) {
-                  if (confirm("Remove " + p.name + "?\n\nThey no longer see the club, its contests, photos and people. They keep their PhotoWalk account and photos. They can only come back with a new invitation.")) act(e.target, "company_remove_person", { p_company: c.id, p_user: p.user_id });
-                })]);
+                return row([p.name, p.email, p.owner ? "Owner of the plan" : p.admin ? "Company admin" : VIA[p.via], p.teams], [link("Edit", function () { editing = { person: p, teams: d.all_teams || [] }; open("Edit"); })]);
+              }), (d.asked || []).map(function (i) {
+                return row([i.name, "", "Invited in the app " + day(i.created_at), ""], [link("Cancel", function (e) { act(e.target, "company_cancel_member_invite", { p_company: c.id, p_invite: i.id }); })]);
               }), d.invited.map(function (i) {
                 return row([i.email, "", i.sent_at ? "Invited " + day(i.sent_at) : "Email not sent yet", ""], [link("Cancel", function (e) { act(e.target, "company_cancel_invite", { p_invite: i.id }); })]);
               }));
               list.textContent = "";
-              list.appendChild(el("p", { class: "meta", text: people(d.total) + (search.value ? " found" : " in " + c.name) + " · " + d.waiting.length + " waiting · " + d.invited.length + " invited" }));
+              list.appendChild(el("p", { class: "meta", text: people(d.total) + (search.value ? " found" : " in " + c.name) + " · " + d.waiting.length + " waiting · " + (d.invited.length + (d.asked || []).length) + " invited" }));
               list.appendChild(el("div", { class: "scroll" }, [el("table", {}, [
                 el("thead", {}, [el("tr", {}, ["Work name", "Work email", "Got in by", "Team", ""].map(function (t) { return el("th", { text: t }); }))]),
                 el("tbody", {}, rows),
@@ -93,14 +103,72 @@
           }
           search.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(function () { limit = PAGE; load(); }, 300); });
           fill([
-            el("div", { class: "bar" }, [search, button("Invite people", function () { open("Invite"); }, "btn-primary"), button("Download list", function (e) { download(e.target); })]),
+            noClub(),
+            el("div", { class: "bar" }, [search, button("Add people", function () { open("Invite"); }, "btn-primary"), button("Download list", function (e) { download(e.target); })]),
             info.unsent ? el("p", {}, [info.unsent + " invitation emails were not sent yet. ", link("Send them now", function (e) { e.target.disabled = true; sendAll(function () {}).then(load, function (err) { alert(err.message); load(); }); })]) : null,
             list,
           ]);
           return load();
         },
 
+        // Work name, teams and admin of one person
+        Edit: function () {
+          var p = editing && editing.person;
+          if (!p) return open("People");
+          var name = el("input", { type: "text", maxlength: "60", autocomplete: "off" }); name.value = p.name;
+          var mine = p.team_ids || [];
+          var teams = editing.teams.map(function (t) { var i = el("input", { type: "checkbox", value: t.id }); i.checked = mine.indexOf(t.id) >= 0; return { input: i, name: t.name }; });
+          var admin = el("input", { type: "checkbox" }); admin.checked = p.admin || p.owner; admin.disabled = p.owner || !info.is_owner;
+          var out = el("div", {});
+          function problem(e) { out.textContent = ""; out.appendChild(note(e.message, true)); }
+          fill([
+            el("p", {}, [link("← People", function () { open("People"); })]),
+            el("h4", { text: "Edit " + p.name }),
+            el("label", { class: "field" }, ["Work name, as colleagues see it", name]),
+            el("p", { class: "meta", text: "Work email: " + (p.email || "none") + ". Only the person can change it, by confirming an address in the app." }),
+            el("h4", { text: "Teams" }),
+            teams.length ? el("div", { class: "opts" }, teams.map(function (t) { return el("label", { class: "check" }, [t.input, el("span", {}, [el("strong", { text: t.name })])]); })) : el("p", { class: "meta", text: "There are no teams yet. Create them in the app: open the club and tap Edit." }),
+            el("h4", { text: "Rights" }),
+            el("label", { class: "check" }, [admin, el("span", {}, [el("strong", { text: p.owner ? "Owner of the plan" : "Company admin" }), el("small", { text: p.owner ? "Has all rights and can't be removed." : info.is_owner ? "Can add, edit and remove people, and gets Plus." : "Only the owner of the plan can change this." })])]),
+            out,
+            el("div", { class: "bar" }, [
+              button("Save", function (e) {
+                var now = teams.filter(function (t) { return t.input.checked; }).map(function (t) { return t.input.value; });
+                var sameTeams = now.length === mine.length && now.every(function (t) { return mine.indexOf(t) >= 0; });
+                var newName = name.value.trim() !== p.name ? name.value.trim() : null;
+                working(e.target, rpc("company_edit_person", { p_company: c.id, p_user: p.user_id, p_name: newName, p_teams: sameTeams ? null : now }).then(function () {
+                  return admin.disabled || admin.checked === p.admin ? null : rpc("company_set_admin", { p_company_id: c.id, p_user_id: p.user_id, p_is_admin: admin.checked });
+                })).then(function () { return open("People"); }).then(function () { panel.insertBefore(note("Saved."), panel.firstChild); }).catch(problem);
+              }, "btn-primary"),
+              p.owner ? null : button("Remove from company", function (e) {
+                if (confirm("Remove " + p.name + "?\n\nThey no longer see the club, its contests, photos and people. They keep their PhotoWalk account and photos. They can only come back with a new invitation."))
+                  working(e.target, rpc("company_remove_person", { p_company: c.id, p_user: p.user_id })).then(function () { open("People"); }).catch(problem);
+              }),
+            ]),
+          ]);
+        },
+
         Invite: function () {
+          if (!info.has_club) return fill([noClub()]);
+          var who = el("input", { type: "search", placeholder: "PhotoWalk username", "aria-label": "PhotoWalk username" });
+          var hits = el("div", {});
+          var asking = null, turn = 0;
+          function find() {
+            var mine = ++turn;
+            if (who.value.trim().length < 2) { hits.textContent = ""; return; }
+            rpc("search_people", { p_query: who.value.trim(), p_limit: 8 }).then(function (rows) {
+              if (mine !== turn) return;
+              hits.textContent = "";
+              if (!rows.length) return hits.appendChild(el("p", { class: "meta", text: "Nobody found with this username." }));
+              rows.forEach(function (u) {
+                hits.appendChild(el("div", { class: "row" }, [el("strong", { text: u.username }), link("Invite", function (e) {
+                  var b = e.target;
+                  working(b, rpc("company_invite_member", { p_company: c.id, p_user: u.id })).then(function () { b.replaceWith(el("span", { class: "ok", text: "Invited" })); }).catch(function (x) { b.replaceWith(el("span", { class: "meta", text: x.message })); });
+                })]));
+              });
+            }).catch(function (e) { if (mine === turn) { hits.textContent = ""; hits.appendChild(note(e.message, true)); } });
+          }
+          who.addEventListener("input", function () { clearTimeout(asking); asking = setTimeout(find, 300); });
           var text = el("textarea", { rows: "8", placeholder: "anna@company.com\nbo@company.com", "aria-label": "Email addresses" });
           var file = el("input", { type: "file", accept: ".csv,.txt,text/csv,text/plain", "aria-label": "Upload a file" });
           var out = el("div", {});
@@ -138,7 +206,12 @@
             }).catch(function (e) { out.appendChild(note(e.message, true)); });
           }
           fill([
-            el("h4", { text: "Invite people" }),
+            el("p", {}, [link("← People", function () { open("People"); })]),
+            el("h4", { text: "By PhotoWalk username" }),
+            el("p", { class: "meta", text: "For people who use PhotoWalk already. They get the invitation in the app." }),
+            who,
+            hits,
+            el("h4", { text: "By email" }),
             el("p", { class: "meta", text: "Paste email addresses, or upload a CSV file. Private addresses work too. Each person gets an email with their own code." }),
             text,
             el("div", { class: "bar" }, [button("Check the list", check, "btn-primary"), file]),
@@ -164,6 +237,7 @@
           var url = k && SITE + "/invite?c=" + encodeURIComponent(k.code);
           var expired = k && ((k.expires_at && new Date(k.expires_at) < new Date()) || (k.max_uses && k.uses >= k.max_uses));
           fill([
+            noClub(),
             el("h4", { text: "Company code" }),
             el("p", { class: "meta", text: "For a poster, your intranet, or people without a work email." }),
             k ? el("div", { class: "join-code" }, [qr(url), el("div", {}, [
